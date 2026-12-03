@@ -8,6 +8,7 @@ import javax.swing.table.DefaultTableModel;
 import domain.Solicitud;
 
 public class ModeloSolicitudes extends DefaultTableModel {
+	private static final long serialVersionUID = 1L; 
 	private List<String> lTitulos = Arrays.asList("Vehículo", "Comprador", "Fecha", "Estado");
 	private List<Solicitud> lSolicitudes;
 
@@ -42,7 +43,7 @@ public class ModeloSolicitudes extends DefaultTableModel {
 		Solicitud s = this.lSolicitudes.get(row);
 		switch (column) {
 		case 0: return s.getVehiculo().getMarca() + " " + s.getVehiculo().getModelo() + " · " + s.getVehiculo().getPrecio() + " €";
-		case 1: return s.getComprador();
+		case 1: return s.getComprador().getUsername(); //El comprador ahora es un Usuario
 		case 2: return s.getFecha();
 		case 3: return s.getEstado();
 		default: return null;
