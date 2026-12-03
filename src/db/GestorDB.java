@@ -8,6 +8,8 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import domain.Solicitud;
+import domain.Solicitud.EstadoSolicitud;
 import domain.Usuario;
 import domain.Vehiculo;
 import domain.Vehiculo.Estado;
@@ -53,16 +55,28 @@ public class GestorDB {
 				+ "FOREIGN KEY (ID_VEHICULO) REFERENCES VEHICULO(ID), "
 				+ "FOREIGN KEY (ID_USUARIO) REFERENCES USUARIO(ID))";
 		
+		//IAG (herramienta: Claude)
+		//ADAPTADO: tabla FAVORITO generada con Claude con la misma forma que las demás tablas
+		String sqlFavorito = "CREATE TABLE IF NOT EXISTS FAVORITO ("
+				+ "ID_USUARIO INTEGER NOT NULL, "
+				+ "ID_VEHICULO INTEGER NOT NULL, "
+				+ "PRIMARY KEY (ID_USUARIO, ID_VEHICULO), "
+				+ "FOREIGN KEY (ID_USUARIO) REFERENCES USUARIO(ID), "
+				+ "FOREIGN KEY (ID_VEHICULO) REFERENCES VEHICULO(ID))";
+		
 		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
 				PreparedStatement pstmtUsuario = con.prepareStatement(sqlUsuario);
 				PreparedStatement pstmtVehiculo = con.prepareStatement(sqlVehiculo);
-				PreparedStatement pstmtSolicitud = con.prepareStatement(sqlSolicitud)) {
+				PreparedStatement pstmtSolicitud = con.prepareStatement(sqlSolicitud);
+				PreparedStatement pstmtFavorito = con.prepareStatement(sqlFavorito)) {
 			pstmtUsuario.executeUpdate();
 			pstmtVehiculo.executeUpdate();
 			pstmtSolicitud.executeUpdate();
+			pstmtFavorito.executeUpdate();
 			System.out.println("[DB] Se ha creado correctamente la tabla USUARIO");
 			System.out.println("[DB] Se ha creado correctamente la tabla VEHICULO");
 			System.out.println("[DB] Se ha creado correctamente la tabla SOLICITUD");
+			System.out.println("[DB] Se ha creado correctamente la tabla FAVORITO");
 			System.out.println("[DB] Se ha creado correctamente la BBDD");
 		} catch (SQLException e) {
 			// TODO: handle exception
@@ -75,12 +89,16 @@ public class GestorDB {
 		String sqlUsuario = "DROP TABLE IF EXISTS USUARIO";
 		String sqlVehiculo = "DROP TABLE IF EXISTS VEHICULO";
 		String sqlSolicitud = "DROP TABLE IF EXISTS SOLICITUD";
+		String sqlFavorito = "DROP TABLE IF EXISTS FAVORITO";
 		
 		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
 				PreparedStatement pstmtUsuario = con.prepareStatement(sqlUsuario);
 				PreparedStatement pstmtVehiculo = con.prepareStatement(sqlVehiculo);
-				PreparedStatement pstmtSolicitud = con.prepareStatement(sqlSolicitud)) {
+				PreparedStatement pstmtSolicitud = con.prepareStatement(sqlSolicitud);
+				PreparedStatement pstmtFavorito = con.prepareStatement(sqlFavorito)) {
 			
+			pstmtFavorito.executeUpdate();
+			System.out.println("[DB] Se ha borrado correctamente la tabla FAVORITO");
 			pstmtUsuario.executeUpdate();
 			System.out.println("[DB] Se ha borrado correctamente la tabla USUARIO");
 			pstmtVehiculo.executeUpdate();
@@ -291,38 +309,219 @@ public class GestorDB {
 	    }
 	}
 	
-		//Para saber el dueño de un vehiculo
-	public Usuario getUsuarioById(int id) {
-		Usuario usuario = null;
-		String sql = "SELECT * FROM USUARIO WHERE ID = ?";
+	//FAVORITOS
+	public boolean anadirFavorito(Usuario u, Vehiculo v) {
+		String sql = "INSERT INTO FAVORITO (ID_USUARIO, ID_VEHICULO) VALUES (?, ?)";
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+				PreparedStatement pstmt = con.prepareStatement(sql)) {
+			pstmt.setInt(1, u.getId());
+			pstmt.setInt(2, v.getId());
+			pstmt.executeUpdate();
+			return true;
+		} catch (SQLException e) {
+			System.err.println("[FAVORITO] Error al añadir el favorito: " + e.getMessage());
+			return false;
+		}
+	}
+
+	public boolean quitarFavorito(Usuario u, Vehiculo v) {
+		String sql = "DELETE FROM FAVORITO WHERE ID_USUARIO = ? AND ID_VEHICULO = ?";
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+				PreparedStatement pstmt = con.prepareStatement(sql)) {
+			pstmt.setInt(1, u.getId());
+			pstmt.setInt(2, v.getId());
+			pstmt.executeUpdate();
+			return true;
+		} catch (SQLException e) {
+			System.err.println("[FAVORITO] Error al quitar el favorito: " + e.getMessage());
+			return false;
+		}
+	}
+
+	public List<Vehiculo> obtenerFavoritos(Usuario u) {
+		List<Vehiculo> lFavoritos = new ArrayList<>();
+		String sql = "SELECT ID_VEHICULO FROM FAVORITO WHERE ID_USUARIO = ?";
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+				PreparedStatement pstmt = con.prepareStatement(sql)) {
+			pstmt.setInt(1, u.getId());
+			ResultSet rs = pstmt.executeQuery();
+			while (rs.next()) {
+				//Por cada id de vehículo favorito, cargamos el vehículo completo
+				Vehiculo v = obtenerVehiculo(rs.getInt("ID_VEHICULO"));
+				if (v != null) {
+					lFavoritos.add(v);
+				}
+			}
+		} catch (SQLException e) {
+			System.err.println("[FAVORITO] Error al obtener los favoritos: " + e.getMessage());
+		}
+		return lFavoritos;
+	}
+
+	//SOLICITUDES
+	public boolean guardarSolicitud(Solicitud s) {
+		String sql = "INSERT INTO SOLICITUD (ID_VEHICULO, ID_USUARIO, FECHA, ESTADO) VALUES (?, ?, ?, ?)";
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+				PreparedStatement pstmt = con.prepareStatement(sql)) {
+			pstmt.setInt(1, s.getVehiculo().getId());
+			pstmt.setInt(2, s.getComprador().getId());
+			pstmt.setString(3, s.getFecha());
+			pstmt.setString(4, s.getEstado().name()); //El enum se guarda como texto
+			pstmt.executeUpdate();
+			return true;
+		} catch (SQLException e) {
+			System.err.println("[SOLICITUD] Error al guardar la solicitud: " + e.getMessage());
+			return false;
+		}
+	}
+
+	//Mis solicitudes
+	public List<Solicitud> obtenerSolicitudesRealizadas(Usuario comprador) {
+		String sql = "SELECT ID, ID_VEHICULO, ID_USUARIO, FECHA, ESTADO FROM SOLICITUD WHERE ID_USUARIO = ?";
+		return obtenerSolicitudes(sql, comprador.getId());
+	}
+
+	//Solicitudes recibidas
+	public List<Solicitud> obtenerSolicitudesRecibidas(Usuario vendedor) {
+		String sql = "SELECT ID, ID_VEHICULO, ID_USUARIO, FECHA, ESTADO FROM SOLICITUD "
+				+ "WHERE ID_VEHICULO IN (SELECT ID FROM VEHICULO WHERE ID_USUARIO = ?)";
+		return obtenerSolicitudes(sql, vendedor.getId());
+	}
+
+	//Ejecuta la consulta de solicitudes 
+	private List<Solicitud> obtenerSolicitudes(String sql, int idUsuario) {
+		List<Solicitud> lSolicitudes = new ArrayList<>();
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+				PreparedStatement pstmt = con.prepareStatement(sql)) {
+			pstmt.setInt(1, idUsuario);
+			ResultSet rs = pstmt.executeQuery();
+			while (rs.next()) {
+				Vehiculo v = obtenerVehiculo(rs.getInt("ID_VEHICULO"));
+				Usuario comprador = obtenerUsuarioPorId(rs.getInt("ID_USUARIO"));
+				EstadoSolicitud estado = EstadoSolicitud.valueOf(rs.getString("ESTADO")); //Texto -> enum
+				Solicitud s = new Solicitud(v, comprador, rs.getString("FECHA"), estado);
+				s.setId(rs.getInt("ID"));
+				lSolicitudes.add(s);
+			}
+		} catch (SQLException e) {
+			System.err.println("[SOLICITUD] Error al obtener las solicitudes: " + e.getMessage());
+		}
+		return lSolicitudes;
+	}
+
+	public boolean actualizarEstadoSolicitud(Solicitud s) {
+		String sql = "UPDATE SOLICITUD SET ESTADO = ? WHERE ID = ?";
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+				PreparedStatement pstmt = con.prepareStatement(sql)) {
+			pstmt.setString(1, s.getEstado().name());
+			pstmt.setInt(2, s.getId());
+			pstmt.executeUpdate();
+			return true;
+		} catch (SQLException e) {
+			System.err.println("[SOLICITUD] Error al actualizar la solicitud: " + e.getMessage());
+			return false;
+		}
+	}
+
+	//Al vender un coche, el resto de solicitudes pendientes de ese coche se rechazan
+	public void rechazarSolicitudesPendientes(Vehiculo v) {
+		String sql = "UPDATE SOLICITUD SET ESTADO = ? WHERE ID_VEHICULO = ? AND ESTADO = ?";
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+				PreparedStatement pstmt = con.prepareStatement(sql)) {
+			pstmt.setString(1, EstadoSolicitud.RECHADADA.name());
+			pstmt.setInt(2, v.getId());
+			pstmt.setString(3, EstadoSolicitud.PENDIENTE.name());
+			pstmt.executeUpdate();
+		} catch (SQLException e) {
+			System.err.println("[SOLICITUD] Error al rechazar las solicitudes: " + e.getMessage());
+		}
+	}
+
+	//VEHICULOS Y USUARIOS
+	public Vehiculo obtenerVehiculo(int id) {
+		String sql = "SELECT ID, MARCA, MODELO, ANIO, PRECIO, ESTADO, TIPO, MATRICULA, KM, ID_USUARIO FROM VEHICULO WHERE ID = ?";
 
 		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
 				PreparedStatement pstmt = con.prepareStatement(sql)) {
 			pstmt.setInt(1, id);
 			ResultSet rs = pstmt.executeQuery();
-
 			if (rs.next()) {
-				usuario = new Usuario(rs.getString("NOMBRE"),
-						rs.getString("APELLIDO"),
-						rs.getInt("EDAD"),
-						rs.getString("USERNAME"),
-						rs.getString("EMAIL"),
-						rs.getString("CONTRASEÑA"));
-				usuario.setId(rs.getInt("ID"));
+				Usuario duenio = obtenerUsuarioPorId(rs.getInt("ID_USUARIO"));
+				Vehiculo v = new Vehiculo(Marca.valueOf(rs.getString("MARCA")), rs.getString("MODELO"),
+						rs.getInt("ANIO"), rs.getDouble("PRECIO"), Estado.valueOf(rs.getString("ESTADO")),
+						Tipo.valueOf(rs.getString("TIPO")), rs.getString("MATRICULA"), rs.getInt("KM"), duenio);
+				v.setId(rs.getInt("ID"));
+				return v;
 			}
-
-			rs.close();
 		} catch (SQLException e) {
-			System.err.format("[USUARIO] Error al recuperar el usuario: %s\n", e.getMessage());
+			System.err.println("[VEHICULO] Error al obtener el vehículo: " + e.getMessage());
 		}
-
-		return usuario;
+		return null; 
 	}
 
-	//METODOS DE LAS SOLICITUDES
-	
-	
-	
+	public Usuario obtenerUsuarioPorId(int id) {
+		String sql = "SELECT ID, NOMBRE, APELLIDO, EDAD, USERNAME, EMAIL, CONTRASEÑA FROM USUARIO WHERE ID = ?";
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+				PreparedStatement pstmt = con.prepareStatement(sql)) {
+			pstmt.setInt(1, id);
+			ResultSet rs = pstmt.executeQuery();
+			if (rs.next()) {
+				Usuario u = new Usuario(rs.getString("NOMBRE"), rs.getString("APELLIDO"), rs.getInt("EDAD"),
+						rs.getString("USERNAME"), rs.getString("EMAIL"), rs.getString("CONTRASEÑA"));
+				u.setId(rs.getInt("ID"));
+				return u;
+			}
+		} catch (SQLException e) {
+			System.err.println("[USUARIO] Error al obtener el usuario: " + e.getMessage());
+		}
+		return null;
+	}
+
+	public Usuario obtenerUsuario(String username) {
+		String sql = "SELECT ID FROM USUARIO WHERE USERNAME = ?";
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+				PreparedStatement pstmt = con.prepareStatement(sql)) {
+			pstmt.setString(1, username);
+			ResultSet rs = pstmt.executeQuery();
+			if (rs.next()) {
+				return obtenerUsuarioPorId(rs.getInt("ID"));
+			}
+		} catch (SQLException e) {
+			System.err.println("[USUARIO] Error al obtener el usuario: " + e.getMessage());
+		}
+		return null;
+	}
+
+	//Editar datos
+	public boolean actualizarDatosUsuario(Usuario u) {
+		String sql = "UPDATE USUARIO SET USERNAME = ?, EMAIL = ? WHERE ID = ?";
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+				PreparedStatement pstmt = con.prepareStatement(sql)) {
+			pstmt.setString(1, u.getUsername());
+			pstmt.setString(2, u.getEmail());
+			pstmt.setInt(3, u.getId());
+			pstmt.executeUpdate();
+			return true;
+		} catch (SQLException e) {
+			System.err.println("[USUARIO] Error al actualizar el usuario: " + e.getMessage());
+			return false;
+		}
+		}
+
+	public Usuario getUsuarioById(int id) {
+		return obtenerUsuarioPorId(id);
+	}
+
 	public static void main(String[] args) {
 		//Al conectar por primera vez, SQLite crea el archivo de la base de datos.
 		GestorDB gestorDB = new GestorDB();

@@ -8,6 +8,7 @@ import javax.swing.table.DefaultTableModel;
 import domain.Vehiculo;
 
 public class ModeloFavoritos extends DefaultTableModel {
+	private static final long serialVersionUID = 1L; 
 	private List<String> lTitulos = Arrays.asList("Vehículo", "Estado");
 	private List<Vehiculo> lVehiculos;
 
