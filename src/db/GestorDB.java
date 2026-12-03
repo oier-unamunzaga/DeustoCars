@@ -5,6 +5,8 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 import domain.Usuario;
 import domain.Vehiculo;
@@ -178,6 +180,40 @@ public class GestorDB {
 	    }
 	}
 
+		//Al abrir el catalogo
+	public List<Vehiculo> getVehiculos() {
+		List<Vehiculo> vehiculos = new ArrayList<Vehiculo>();
+		String sql = "SELECT * FROM VEHICULO";
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+				PreparedStatement pstmt = con.prepareStatement(sql)) {
+			ResultSet rs = pstmt.executeQuery();
+
+			while (rs.next()) {
+				//El dueño se recupera a partir de su ID
+				Usuario usuario = getUsuarioById(rs.getInt("ID_USUARIO"));
+
+				Vehiculo v = new Vehiculo(Marca.valueOf(rs.getString("MARCA")),
+						rs.getString("MODELO"),
+						rs.getInt("ANIO"),
+						rs.getDouble("PRECIO"),
+						Estado.valueOf(rs.getString("ESTADO")),
+						Tipo.valueOf(rs.getString("TIPO")),
+						rs.getString("MATRICULA"),
+						rs.getInt("KM"),
+						usuario);
+				v.setId(rs.getInt("ID"));
+				vehiculos.add(v);
+			}
+
+			rs.close();
+		} catch (SQLException e) {
+			System.err.format("[VEHICULO] Error al recuperar los vehiculos: %s\n", e.getMessage());
+		}
+
+		return vehiculos;
+	}
+
 	//METODOS DE LOS USUARIOS
 		//Al crear cuenta
 	public void guardarUsuario(Usuario u) {
@@ -255,6 +291,34 @@ public class GestorDB {
 	    }
 	}
 	
+		//Para saber el dueño de un vehiculo
+	public Usuario getUsuarioById(int id) {
+		Usuario usuario = null;
+		String sql = "SELECT * FROM USUARIO WHERE ID = ?";
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+				PreparedStatement pstmt = con.prepareStatement(sql)) {
+			pstmt.setInt(1, id);
+			ResultSet rs = pstmt.executeQuery();
+
+			if (rs.next()) {
+				usuario = new Usuario(rs.getString("NOMBRE"),
+						rs.getString("APELLIDO"),
+						rs.getInt("EDAD"),
+						rs.getString("USERNAME"),
+						rs.getString("EMAIL"),
+						rs.getString("CONTRASEÑA"));
+				usuario.setId(rs.getInt("ID"));
+			}
+
+			rs.close();
+		} catch (SQLException e) {
+			System.err.format("[USUARIO] Error al recuperar el usuario: %s\n", e.getMessage());
+		}
+
+		return usuario;
+	}
+
 	//METODOS DE LAS SOLICITUDES
 	
 	

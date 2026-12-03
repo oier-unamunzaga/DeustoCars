@@ -7,26 +7,37 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.ListSelectionEvent;
+import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
+import db.GestorDB;
+import domain.Usuario;
 import domain.Vehiculo;
 import domain.Vehiculo.Estado;
 import domain.Vehiculo.Marca;
-import domain.Vehiculo.Tipo;
 import gui.tablas.RendererCombustible;
 import gui.tablas.RendererMarca;
 
@@ -54,9 +65,21 @@ public class VentanaCatalogo extends JFrame {
 	
 	private JLabel lblResultados;
 
-	private ArrayList<Vehiculo> vehiculos;
+	private JButton btnCrearCuenta;
+	private JButton btnIniciarSesion;
+	private JButton btnMostrarDetalles;
 
-	public VentanaCatalogo() {
+	// todos los coches / los que se ven en la tabla
+	private List<Vehiculo> vehiculos;
+	private List<Vehiculo> vehiculosMostrados;
+
+	// null si nadie ha iniciado sesión
+	private Usuario usuarioSesion;
+
+	public VentanaCatalogo(GestorDB gestorDB) {
+		vehiculos = gestorDB.getVehiculos();
+		vehiculosMostrados = new ArrayList<Vehiculo>();
+
 		setTitle("DeustoCars");
 		setSize(1280, 720);
 		setLocationRelativeTo(null);
@@ -69,6 +92,9 @@ public class VentanaCatalogo extends JFrame {
 		contentPane.add(crearPanelSuperior(), BorderLayout.NORTH);
 		contentPane.add(crearPanelTabla(), BorderLayout.CENTER);
 		contentPane.add(crearPanelInferior(), BorderLayout.SOUTH);
+
+		ordenar();
+		filtrar();
 	}
 
 	private JPanel crearPanelSuperior() {
@@ -97,8 +123,47 @@ public class VentanaCatalogo extends JFrame {
 			}
 		});
 		panelBusqueda.add(txtBuscar, BorderLayout.CENTER);
+		panelBusqueda.add(crearPanelSesion(), BorderLayout.EAST);
 
 		return panelBusqueda;
+	}
+
+	private JPanel crearPanelSesion() {
+		JPanel panelSesion = new JPanel(new GridLayout(1, 2, 10, 0));
+
+		// con sesión iniciada es "Mi cuenta"
+		btnCrearCuenta = new JButton("Crear cuenta");
+		btnCrearCuenta.setPreferredSize(new Dimension(130, 40));
+		btnCrearCuenta.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				if (usuarioSesion == null) {
+					VentanaCrearCuenta ventana = new VentanaCrearCuenta();
+					ventana.setVisible(true);
+				} else {
+					JOptionPane.showMessageDialog(null, "Falta unir la ventana de perfil.", "Mi cuenta", JOptionPane.INFORMATION_MESSAGE);
+				}
+			}
+		});
+		panelSesion.add(btnCrearCuenta);
+
+		// con sesión iniciada es "Cerrar sesión"
+		btnIniciarSesion = new JButton("Iniciar sesión");
+		btnIniciarSesion.setPreferredSize(new Dimension(130, 40));
+		btnIniciarSesion.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				if (usuarioSesion == null) {
+					VentanaIniciarSesion ventana = new VentanaIniciarSesion();
+					ventana.setVisible(true);
+				} else {
+					cerrarSesion();
+				}
+			}
+		});
+		panelSesion.add(btnIniciarSesion);
+
+		return panelSesion;
 	}
 
 	private JPanel crearPanelFiltros() {
@@ -114,12 +179,9 @@ public class VentanaCatalogo extends JFrame {
 
 		cmbMarca = new JComboBox<String>();
 		cmbMarca.addItem("Todas");
-		cmbMarca.addItem("BMW");
-		cmbMarca.addItem("Hyundai");
-		cmbMarca.addItem("Seat");
-		cmbMarca.addItem("Tesla");
-		cmbMarca.addItem("Toyota");
-		cmbMarca.addItem("Volkswagen");
+		for (Marca marca : Marca.values()) {
+			cmbMarca.addItem(marca.toString());
+		}
 		cmbMarca.setPreferredSize(new Dimension(220, 40));
 		panelFiltros.add(cmbMarca);
 
@@ -128,6 +190,7 @@ public class VentanaCatalogo extends JFrame {
 		cmbCombustible.addItem("Gasolina");
 		cmbCombustible.addItem("Hibrido");
 		cmbCombustible.addItem("Electrico");
+		cmbCombustible.addItem("Diesel");
 		cmbCombustible.setPreferredSize(new Dimension(220, 40));
 		panelFiltros.add(cmbCombustible);
 
@@ -159,6 +222,22 @@ public class VentanaCatalogo extends JFrame {
 		cmbKm.setPreferredSize(new Dimension(220, 40));
 		panelFiltros.add(cmbKm);
 
+		// el mismo listener para los 5 combos
+		ActionListener listenerFiltros = new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				filtrar();
+				if (modeloTabla.getRowCount() == 0) {
+					JOptionPane.showMessageDialog(null, "No hay vehículos con esos filtros.", "Aviso", JOptionPane.WARNING_MESSAGE);
+				}
+			}
+		};
+		cmbMarca.addActionListener(listenerFiltros);
+		cmbCombustible.addActionListener(listenerFiltros);
+		cmbAnyo.addActionListener(listenerFiltros);
+		cmbPrecio.addActionListener(listenerFiltros);
+		cmbKm.addActionListener(listenerFiltros);
+
 		return panelFiltros;
 	}
 
@@ -175,12 +254,6 @@ public class VentanaCatalogo extends JFrame {
 				return false;
 			}
 		};
-
-		vehiculos = cargarVehiculosPrueba();
-		for (Vehiculo vehiculo : vehiculos) {
-			Object[] fila = {vehiculo.getMarca(), vehiculo.getModelo(), vehiculo.getAnio(), vehiculo.getPrecio(), vehiculo.getKm(), vehiculo.getTipo()};
-			modeloTabla.addRow(fila);
-		}
 
 		tablaVehiculos = new JTable(modeloTabla);
 		tablaVehiculos.setRowHeight(55);
@@ -216,6 +289,26 @@ public class VentanaCatalogo extends JFrame {
 		tablaVehiculos.getColumnModel().getColumn(1).setCellRenderer(conMargen);
 		tablaVehiculos.getColumnModel().getColumn(5).setCellRenderer(new RendererCombustible());
 
+		// el botón de detalles solo se ve si hay un coche seleccionado
+		tablaVehiculos.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
+			@Override
+			public void valueChanged(ListSelectionEvent e) {
+				if (!e.getValueIsAdjusting()) {
+					btnMostrarDetalles.setVisible(tablaVehiculos.getSelectedRow() != -1);
+				}
+			}
+		});
+
+		// doble clic: abre el detalle
+		tablaVehiculos.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseClicked(MouseEvent e) {
+				if (e.getClickCount() == 2) {
+					mostrarDetalles();
+				}
+			}
+		});
+
 		scrollTabla = new JScrollPane(tablaVehiculos);
 		panelTabla.add(scrollTabla, BorderLayout.CENTER);
 
@@ -236,9 +329,31 @@ public class VentanaCatalogo extends JFrame {
 		cmbOrdenar.addItem("Año");
 		cmbOrdenar.addItem("Km");
 		cmbOrdenar.setPreferredSize(new Dimension(250, 40));
+		cmbOrdenar.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				ordenar();
+				filtrar();
+			}
+		});
 		panelOrdenar.add(cmbOrdenar);
 
 		panelInferior.add(panelOrdenar, BorderLayout.WEST);
+
+		JPanel panelAcciones = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
+
+		btnMostrarDetalles = new JButton("Mostrar detalles");
+		btnMostrarDetalles.setPreferredSize(new Dimension(160, 40));
+		btnMostrarDetalles.setVisible(false);
+		btnMostrarDetalles.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				mostrarDetalles();
+			}
+		});
+		panelAcciones.add(btnMostrarDetalles);
+
+		panelInferior.add(panelAcciones, BorderLayout.CENTER);
 
 		lblResultados = new JLabel(modeloTabla.getRowCount() + " resultados");
 		panelInferior.add(lblResultados, BorderLayout.EAST);
@@ -246,22 +361,94 @@ public class VentanaCatalogo extends JFrame {
 		return crearRecuadro(panelInferior);
 	}
 
-	// vacía la tabla y añade solo los coches cuya marca o modelo contienen el texto
+	// vacía la tabla y añade solo los coches en venta que cumplen el buscador y los 5 filtros
 	private void filtrar() {
 		String texto = txtBuscar.getText().toLowerCase();
 
 		modeloTabla.setRowCount(0);
-		for (Vehiculo vehiculo : vehiculos) {
-			String marca = vehiculo.getMarca().toString().toLowerCase();
-			String modelo = vehiculo.getModelo().toLowerCase();
+		vehiculosMostrados.clear();
 
-			if (marca.contains(texto) || modelo.contains(texto)) {
+		for (Vehiculo vehiculo : vehiculos) {
+			if (vehiculo.getEstado() == Estado.EN_VENTA && cumpleTexto(vehiculo, texto) && cumpleFiltros(vehiculo)) {
 				Object[] fila = {vehiculo.getMarca(), vehiculo.getModelo(), vehiculo.getAnio(), vehiculo.getPrecio(), vehiculo.getKm(), vehiculo.getTipo()};
 				modeloTabla.addRow(fila);
+				vehiculosMostrados.add(vehiculo);
 			}
 		}
 
 		lblResultados.setText(modeloTabla.getRowCount() + " resultados");
+	}
+
+	private boolean cumpleTexto(Vehiculo vehiculo, String texto) {
+		String marca = vehiculo.getMarca().toString().toLowerCase();
+		String modelo = vehiculo.getModelo().toLowerCase();
+
+		return marca.contains(texto) || modelo.contains(texto);
+	}
+
+	private boolean cumpleFiltros(Vehiculo vehiculo) {
+		String marca = (String) cmbMarca.getSelectedItem();
+		String combustible = (String) cmbCombustible.getSelectedItem();
+		String anyo = (String) cmbAnyo.getSelectedItem();
+		String precio = (String) cmbPrecio.getSelectedItem();
+		String km = (String) cmbKm.getSelectedItem();
+
+		if (!marca.equals("Todas") && !marca.equals(vehiculo.getMarca().toString())) {
+			return false;
+		}
+		// "Electrico" es igual que ELECTRICO
+		if (!combustible.equals("Todos") && !combustible.equalsIgnoreCase(vehiculo.getTipo().toString())) {
+			return false;
+		}
+		if (!anyo.equals("Todos") && vehiculo.getAnio() < Integer.parseInt(anyo)) {
+			return false;
+		}
+		if (!precio.equals("Todos") && vehiculo.getPrecio() > Integer.parseInt(precio)) {
+			return false;
+		}
+		if (!km.equals("Todos") && vehiculo.getKm() > Integer.parseInt(km)) {
+			return false;
+		}
+		return true;
+	}
+
+	// de menor a mayor según lo elegido en el combo
+	private void ordenar() {
+		String criterio = (String) cmbOrdenar.getSelectedItem();
+
+		Collections.sort(vehiculos, (v1, v2) -> {
+			if (criterio.equals("Precio")) {
+				return Double.compare(v1.getPrecio(), v2.getPrecio());
+			} else if (criterio.equals("Año")) {
+				return Integer.compare(v1.getAnio(), v2.getAnio());
+			} else {
+				return Integer.compare(v1.getKm(), v2.getKm());
+			}
+		});
+	}
+
+	// la fila de la tabla coincide con la posición en vehiculosMostrados
+	private void mostrarDetalles() {
+		int fila = tablaVehiculos.getSelectedRow();
+
+		if (fila != -1) {
+			Vehiculo vehiculo = vehiculosMostrados.get(fila);
+			VentanaCaracteristicas ventana = new VentanaCaracteristicas(vehiculo, null, usuarioSesion, this);
+			ventana.setVisible(true);
+		}
+	}
+
+	// la llama VentanaIniciarSesion cuando las credenciales son correctas
+	public void iniciarSesion(Usuario usuario) {
+		usuarioSesion = usuario;
+		btnCrearCuenta.setText("Mi cuenta");
+		btnIniciarSesion.setText("Cerrar sesión");
+	}
+
+	private void cerrarSesion() {
+		usuarioSesion = null;
+		btnCrearCuenta.setText("Crear cuenta");
+		btnIniciarSesion.setText("Iniciar sesión");
 	}
 
 	// recuadro verde con el contenido separado 10 px del borde
@@ -273,16 +460,6 @@ public class VentanaCatalogo extends JFrame {
 		recuadro.add(contenido, BorderLayout.CENTER);
 
 		return recuadro;
-	}
-
-	private ArrayList<Vehiculo> cargarVehiculosPrueba() {
-		ArrayList<Vehiculo> vehiculos = new ArrayList<Vehiculo>();
-		vehiculos.add(new Vehiculo(Marca.TESLA, "Model 3", 2024, 41000, Estado.EN_VENTA, Tipo.ELECTRICO, "1234ABC", 30000));
-		vehiculos.add(new Vehiculo(Marca.TOYOTA, "Corolla Hybrid", 2022, 24500, Estado.EN_VENTA, Tipo.HIBRIDO, "1254ABC", 3000));
-		vehiculos.add(new Vehiculo(Marca.VOLKSWAGEN, "Golf", 2021, 19900, Estado.EN_VENTA, Tipo.GASOLINA, "9012GHI", 20000));
-		vehiculos.add(new Vehiculo(Marca.BMW, "320i", 2020, 27800, Estado.EN_VENTA, Tipo.GASOLINA, "3456JKL", 12000));
-		vehiculos.add(new Vehiculo(Marca.HYUNDAI, "Kona EV", 2023, 29950, Estado.EN_VENTA, Tipo.HIBRIDO, "7890MNO", 21000));
-		return vehiculos;
 	}
 
 }

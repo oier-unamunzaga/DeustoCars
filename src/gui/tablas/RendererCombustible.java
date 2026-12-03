@@ -42,6 +42,9 @@ public class RendererCombustible extends DefaultTableCellRenderer {
 				case GASOLINA:
 					celda.setToolTipText("Gasolina");
 					break;
+				case DIESEL:
+					celda.setToolTipText("Diésel");
+					break;
 			}
 		}
 
