@@ -14,7 +14,7 @@ import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JFrame;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -29,7 +29,7 @@ import domain.Solicitud.EstadoSolicitud;
 import domain.Usuario;
 import domain.Vehiculo;
 
-public class VentanaPerfil extends JFrame{
+public class VentanaPerfil extends JDialog{
 	private static final long serialVersionUID = 1L; //Evita el warning de clase serializable
 	
 	//Paneles
@@ -52,10 +52,12 @@ public class VentanaPerfil extends JFrame{
 	private String seccion;
 	private Usuario usuario; 
 	private GestorDB gestorDB;
+	private VentanaCatalogo ventanaCatalogo; //Ventana desde la que se abre el perfil
 	private int filaSeleccionada; //Fila de la tabla en la que ha hecho click el usuario (-1 si no hay ninguna)
 	
-	public VentanaPerfil(Usuario u) {
-		super();
+	public VentanaPerfil(VentanaCatalogo ventanaCatalogo, Usuario u) {
+		super(ventanaCatalogo, "DeustoCars - Mi Perfil", true); //true: modal, el catálogo se queda bloqueado
+		this.ventanaCatalogo = ventanaCatalogo;
 		usuario = u;
 		gestorDB = new GestorDB();
 		
@@ -66,9 +68,9 @@ public class VentanaPerfil extends JFrame{
 		
 		//Propiedades de la ventana
 		setBounds(200, 100, 900, 600);
-		setDefaultCloseOperation(EXIT_ON_CLOSE);
+		setLocationRelativeTo(ventanaCatalogo);
+		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 		setResizable(false);
-		setTitle("DeustoCars - Mi Perfil");
 		
 		//Creacion de paneles
 		panelNorte = new JPanel(new BorderLayout());
@@ -225,8 +227,7 @@ public class VentanaPerfil extends JFrame{
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				//Abrimos la Ventana 3 de Oier (Publicar y gestionar anuncios)
-				VentanaPublicacionYGestionAnuncios ventana = new VentanaPublicacionYGestionAnuncios();
-				ventana.setVisible(true);
+				abrirMisAnuncios();
 			}
 		});
 
@@ -358,7 +359,7 @@ public class VentanaPerfil extends JFrame{
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				//Abre la ventana para editar los datos
-				new VentanaEditarDatos(usuario, gestorDB, lblUsuario);
+				abrirEditarDatos();
 			}
 		});
 
@@ -366,16 +367,27 @@ public class VentanaPerfil extends JFrame{
 
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				//Volvemos a la Ventana de iniciar sesion y cerramos esta
+				//Cerramos la sesion y volvemos al catalogo
 				JOptionPane.showMessageDialog(null, "Has cerrado sesión");
-				VentanaIniciarSesion ventana = new VentanaIniciarSesion();
-				ventana.setVisible(true);
+				if (ventanaCatalogo != null) {
+					ventanaCatalogo.cerrarSesion();
+				}
 				dispose(); //Cerramos esta ventana
 			}
 		});
 		
-		setVisible(true);
-		
+	}
+	
+	//Dentro de un actionPerformed, this es el listener y no la ventana.
+	//Por eso las ventanas se abren desde estos métodos, donde this sí es la VentanaPerfil.
+	private void abrirMisAnuncios() {
+		VentanaPublicacionYGestionAnuncios ventana = new VentanaPublicacionYGestionAnuncios(this, usuario);
+		ventana.setVisible(true);
+	}
+	
+	private void abrirEditarDatos() {
+		VentanaEditarDatos ventana = new VentanaEditarDatos(this, usuario, gestorDB, lblUsuario);
+		ventana.setVisible(true);
 	}
 	
 	public static void main(String[] args) {
@@ -411,7 +423,7 @@ public class VentanaPerfil extends JFrame{
 		if (pablo == null) {
 			JOptionPane.showMessageDialog(null, "No se ha podido cargar el usuario de la base de datos");
 		} else {
-			new VentanaPerfil(pablo);
+			new VentanaPerfil(null, pablo).setVisible(true);
 		}
 	}
-}
+}
