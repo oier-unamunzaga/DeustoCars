@@ -76,7 +76,10 @@ public class VentanaCatalogo extends JFrame {
 	// null si nadie ha iniciado sesión
 	private Usuario usuarioSesion;
 
+	private GestorDB gestorDB;
+
 	public VentanaCatalogo(GestorDB gestorDB) {
+		this.gestorDB = gestorDB;
 		vehiculos = gestorDB.getVehiculos();
 		vehiculosMostrados = new ArrayList<Vehiculo>();
 
@@ -131,17 +134,16 @@ public class VentanaCatalogo extends JFrame {
 	private JPanel crearPanelSesion() {
 		JPanel panelSesion = new JPanel(new GridLayout(1, 2, 10, 0));
 
-		// con sesión iniciada es "Mi cuenta"
+		// con sesión iniciada es "Mi perfil"
 		btnCrearCuenta = new JButton("Crear cuenta");
 		btnCrearCuenta.setPreferredSize(new Dimension(130, 40));
 		btnCrearCuenta.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				if (usuarioSesion == null) {
-					VentanaCrearCuenta ventana = new VentanaCrearCuenta();
-					ventana.setVisible(true);
+					abrirCrearCuenta();
 				} else {
-					JOptionPane.showMessageDialog(null, "Falta unir la ventana de perfil.", "Mi cuenta", JOptionPane.INFORMATION_MESSAGE);
+					abrirPerfil();
 				}
 			}
 		});
@@ -154,8 +156,7 @@ public class VentanaCatalogo extends JFrame {
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				if (usuarioSesion == null) {
-					VentanaIniciarSesion ventana = new VentanaIniciarSesion();
-					ventana.setVisible(true);
+					abrirIniciarSesion();
 				} else {
 					cerrarSesion();
 				}
@@ -438,10 +439,26 @@ public class VentanaCatalogo extends JFrame {
 		}
 	}
 
+	// se abren desde un método porque dentro del listener "this" no es la ventana
+	private void abrirCrearCuenta() {
+		VentanaCrearCuenta ventana = new VentanaCrearCuenta(this, gestorDB);
+		ventana.setVisible(true);
+	}
+
+	private void abrirIniciarSesion() {
+		VentanaIniciarSesion ventana = new VentanaIniciarSesion(this, gestorDB);
+		ventana.setVisible(true);
+	}
+
+	private void abrirPerfil() {
+		VentanaPerfil ventana = new VentanaPerfil(this, usuarioSesion);
+		ventana.setVisible(true);
+	}
+
 	// la llama VentanaIniciarSesion cuando las credenciales son correctas
 	public void iniciarSesion(Usuario usuario) {
 		usuarioSesion = usuario;
-		btnCrearCuenta.setText("Mi cuenta");
+		btnCrearCuenta.setText("Mi perfil");
 		btnIniciarSesion.setText("Cerrar sesión");
 	}
 

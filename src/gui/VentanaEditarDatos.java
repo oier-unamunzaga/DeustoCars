@@ -8,7 +8,7 @@ import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 
 import javax.swing.JButton;
-import javax.swing.JFrame;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -17,7 +17,7 @@ import javax.swing.JTextField;
 import db.GestorDB;
 import domain.Usuario;
 
-public class VentanaEditarDatos extends JFrame {
+public class VentanaEditarDatos extends JDialog {
 	private static final long serialVersionUID = 1L; 
 
 	//Paneles
@@ -28,14 +28,15 @@ public class VentanaEditarDatos extends JFrame {
 	private JTextField txtNuevoUsuario, txtCorreo;
 	private JButton btnGuardar, btnCancelar;
 
-	public VentanaEditarDatos(Usuario usuario, GestorDB gestorDB, JLabel lblUsuario) {
-		super();
+	public VentanaEditarDatos(JDialog padre, Usuario usuario, GestorDB gestorDB, JLabel lblUsuario) {
+		super(padre, "Editar datos", true); //true: modal, el perfil se queda bloqueado
 
 		//Propiedades de la ventana
 		setBounds(350, 250, 400, 180);
+		setLocationRelativeTo(padre);
 		setResizable(false);
-		setTitle("Editar datos");
 		//No ponemos EXIT_ON_CLOSE: si no, al cerrar esta ventana se cerraría toda la aplicación.
+		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 
 		//Creación de paneles
 		panelDatos = new JPanel(new GridLayout(2, 2, 5, 5));
@@ -80,7 +81,7 @@ public class VentanaEditarDatos extends JFrame {
 					if (gestorDB.actualizarDatosUsuario(usuario)) { //Lo guardamos en la BBDD
 						lblUsuario.setText("Usuario: " + nombre); //Actualizamos la etiqueta de la VentanaPerfil
 						JOptionPane.showMessageDialog(null, "Datos guardados correctamente");
-						setVisible(false); 
+						dispose(); 
 					} else {
 						JOptionPane.showMessageDialog(null, "No se han podido guardar los datos");
 					}
@@ -92,7 +93,7 @@ public class VentanaEditarDatos extends JFrame {
 
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				setVisible(false); 
+				dispose(); 
 			}
 		});
 
@@ -115,7 +116,6 @@ public class VentanaEditarDatos extends JFrame {
 			}
 		});
 
-		setVisible(true);
 	}
 
-}
+}
