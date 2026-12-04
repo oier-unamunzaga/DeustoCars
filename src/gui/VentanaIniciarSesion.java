@@ -16,21 +16,34 @@ import java.io.IOException;
 import javax.imageio.ImageIO;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
-import javax.swing.JFrame;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
+import javax.swing.JOptionPane;
 
-public class VentanaIniciarSesion extends JFrame {
+import db.GestorDB;
+
+public class VentanaIniciarSesion extends JDialog {
 	
 	private static final long serialVersionUID = 1L;
 	
-	private static final JPanel contentPane = new JPanel(new BorderLayout(0, 4));
-	
+	private JPanel contentPane = new JPanel(new BorderLayout(0, 4));
+	private VentanaCatalogo ventanaCatalogo;
+	private GestorDB gestorDB;
+
 	public VentanaIniciarSesion() {
+		this(null, new GestorDB());
+	}
+	
+	public VentanaIniciarSesion(VentanaCatalogo ventanaCatalogo, GestorDB gestorDB) {
+		super(ventanaCatalogo, "Iniciar sesión", true);
+		this.ventanaCatalogo = ventanaCatalogo;
+		this.gestorDB = gestorDB;
+
 		//Configuración de la ventana
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         setSize(540, 330);
         setResizable(false);
         setTitle("Iniciar Sesion");
@@ -63,10 +76,10 @@ public class VentanaIniciarSesion extends JFrame {
         
         //Panel correo
         JPanel pCorreo = new JPanel(new GridLayout(2, 1, 0, 5));
-        JLabel lbCorreo = new JLabel("Correo: ", JLabel.LEFT);
-        pCorreo.add(lbCorreo);
-        JTextField tfCorreo = new JTextField();
-        pCorreo.add(tfCorreo);
+        JLabel lbUsuario = new JLabel("Usuario: ", JLabel.LEFT);
+        pCorreo.add(lbUsuario);
+        JTextField tfUsuario = new JTextField();
+        pCorreo.add(tfUsuario);
         
         //Panel contraseña
         JPanel pContraseña = new JPanel(new GridLayout(2, 1, 0, 5));
@@ -122,16 +135,26 @@ public class VentanaIniciarSesion extends JFrame {
         gbc.insets = new Insets(0, 0, 0, 0);
         pCentral.add(pCrearCuenta, gbc);
         contentPane.add(pCentral, BorderLayout.CENTER);
+
+        bIniciarSesion.addActionListener(e -> {
+            if (gestorDB.comprobarCredenciales(tfUsuario.getText(),
+                    new String(tfContraseña.getPassword()))) {
+                ventanaCatalogo.iniciarSesion(gestorDB.obtenerUsuario(tfUsuario.getText()));
+                dispose();
+            } else {
+                JOptionPane.showMessageDialog(this,
+                        "Usuario o contraseña incorrectos");
+            }
+        });
         
-        //ActionListener Iniciar sesion
+        //ActionListener Crear cuenta
         bCrearCuenta.addActionListener(new ActionListener() {
 			
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				VentanaCrearCuenta ventana = new VentanaCrearCuenta();
-				ventana.setVisible(true);
-				//Cerramos esta ventana
 				dispose();
+				VentanaCrearCuenta ventana = new VentanaCrearCuenta(ventanaCatalogo, gestorDB);
+				ventana.setVisible(true);
 			}
 		});
         
@@ -144,11 +167,11 @@ public class VentanaIniciarSesion extends JFrame {
 			}
 		});
         
-		setLocationRelativeTo(null);
+		setLocationRelativeTo(ventanaCatalogo);
 	}
 
 	public static void main(String[] args) {
-        VentanaIniciarSesion ventana = new VentanaIniciarSesion();
+		VentanaIniciarSesion ventana = new VentanaIniciarSesion(null, new GestorDB());
         ventana.setVisible(true);
 	}
 }

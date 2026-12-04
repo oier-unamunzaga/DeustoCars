@@ -17,7 +17,7 @@ import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
-import javax.swing.JFrame;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -29,6 +29,7 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.TableCellRenderer;
 
 import domain.Vehiculo;
+import domain.Usuario;
 import domain.Vehiculo.Estado;
 import domain.Vehiculo.Marca;
 import domain.Vehiculo.Tipo;
@@ -38,7 +39,7 @@ import gui.util.ComboBoxMarcas;
 import gui.util.ComboBoxEstadoVehiculo;
 import gui.util.ComboBoxTipoCombustible;
 //Las dimensiones para que quede todo mas o menos homogeneo me las ha dado la IA
-public class VentanaPublicacionYGestionAnuncios extends JFrame {
+public class VentanaPublicacionYGestionAnuncios extends JDialog {
 
     private static final long serialVersionUID = 1L;
 
@@ -48,7 +49,8 @@ public class VentanaPublicacionYGestionAnuncios extends JFrame {
     private final JPanel pDetalles = new JPanel(new BorderLayout(8, 8));
     private List<Marca> marcasCoches; //Guarda las marcas que hay en la tabla
 
-    private static final JPanel contentPane = new JPanel(new BorderLayout(0, 3));
+    private JPanel contentPane = new JPanel(new BorderLayout(0, 3));
+    private Usuario usuario;
 
     private Vehiculo cocheSeleccionado;
     private JTextField tfMarca;
@@ -64,10 +66,16 @@ public class VentanaPublicacionYGestionAnuncios extends JFrame {
     private JTextField tfKm;
 
     public VentanaPublicacionYGestionAnuncios() {
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        this(null, null);
+    }
+
+    public VentanaPublicacionYGestionAnuncios(JDialog padre, Usuario usuario) {
+        super(padre, "Mis anuncios", true);
+        this.usuario = usuario;
+
+        setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         setSize(1200, 700);
         setResizable(false);
-        setTitle("Mis anuncios");
         setContentPane(contentPane);
         
         try {
@@ -202,14 +210,14 @@ public class VentanaPublicacionYGestionAnuncios extends JFrame {
             }
         });
 
-        setLocationRelativeTo(null);
+        setLocationRelativeTo(padre);
         cargarDatosDePrueba();
     }
 
     //Datos de prueba
     private void cargarDatosDePrueba() {
-        coches.add(new Vehiculo(Marca.TOYOTA, "Corolla", 2021, 18500, Estado.EN_VENTA, Tipo.HIBRIDO, "1234ABC", 45000));
-        coches.add(new Vehiculo(Marca.SEAT, "Ibiza", 2019, 12900, Estado.VENDIDO, Tipo.GASOLINA, "5678DEF", 80000));
+        coches.add(new Vehiculo(Marca.TOYOTA, "Corolla", 2021, 18500, Estado.EN_VENTA, Tipo.HIBRIDO, "1234ABC", 45000, usuario));
+        coches.add(new Vehiculo(Marca.SEAT, "Ibiza", 2019, 12900, Estado.VENDIDO, Tipo.GASOLINA, "5678DEF", 80000, usuario));
         actualizarTabla();
     }
 
@@ -355,7 +363,7 @@ public class VentanaPublicacionYGestionAnuncios extends JFrame {
 					estadoSeleccionado, 
                     tipoSeleccionado, 
                     tfMatricula.getText(),
-                    Integer.parseInt(tfKm.getText()));
+                    Integer.parseInt(tfKm.getText()), usuario);
             coches.add(nuevo);
             actualizarTabla();
             mostrarDetalles(nuevo, false);
@@ -376,7 +384,8 @@ public class VentanaPublicacionYGestionAnuncios extends JFrame {
     
     
     public static void main(String[] args) {
-        VentanaPublicacionYGestionAnuncios ventana = new VentanaPublicacionYGestionAnuncios();
+        VentanaPublicacionYGestionAnuncios ventana =
+                new VentanaPublicacionYGestionAnuncios(null, null);
         ventana.setVisible(true);
     }
 }
