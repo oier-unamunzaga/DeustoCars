@@ -445,7 +445,7 @@ public class VentanaCatalogo extends JFrame {
 		btnIniciarSesion.setText("Cerrar sesión");
 	}
 
-	private void cerrarSesion() {
+	public void cerrarSesion() {
 		usuarioSesion = null;
 		btnCrearCuenta.setText("Crear cuenta");
 		btnIniciarSesion.setText("Iniciar sesión");
