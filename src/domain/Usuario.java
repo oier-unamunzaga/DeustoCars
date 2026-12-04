@@ -7,7 +7,7 @@ public class Usuario {
 	    private String email;
 	    private String contrasena;
 
-	    public Usuario(int id, String nombreCompleto, String username, String email,String contrasena) {
+	    public Usuario(String nombre, String apellido, int edad,String nomUsuario, String email,String contrasena) {
 	        this.id = id;
 	        this.nombreCompleto = nombreCompleto;
 	        this.username = username;

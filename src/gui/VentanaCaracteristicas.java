@@ -16,7 +16,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class VentanaCaracteristicas extends JFrame {
+public class VentanaCaracteristicas extends JDialog {
 
 	private static final long serialVersionUID = 1L;
 	protected final Vehiculo vehiculo;
@@ -33,27 +33,22 @@ public class VentanaCaracteristicas extends JFrame {
 
     public VentanaCaracteristicas(Vehiculo vehiculo, Map<String, Object> detallesExtra,
                                   Usuario usuarioSesion, JFrame ventanaCatalogo) {
+        super(ventanaCatalogo, "Detalles del vehículo", true);
         this.vehiculo = vehiculo;
         this.detallesExtra = (detallesExtra != null) ? detallesExtra : new HashMap<>();
         this.usuarioSesion = usuarioSesion;
         this.ventanaCatalogo = ventanaCatalogo;
 
-        setTitle("DeustoCars - " + vehiculo.getMarca() + " " + vehiculo.getModelo());
         setSize(1060, 730);
         setMinimumSize(new Dimension(920, 640));
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setLocationRelativeTo(ventanaCatalogo);
+        setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         setLayout(new BorderLayout(10, 10));
         ((JPanel) getContentPane()).setBorder(new EmptyBorder(10, 15, 15, 15));
 
         JPanel panelNavegacion = new JPanel(new FlowLayout(FlowLayout.LEFT));
         JButton btnVolver = new JButton("← Volver al catálogo");
-        btnVolver.addActionListener(e -> {
-            if (ventanaCatalogo != null) {
-                ventanaCatalogo.setVisible(true);
-            }
-            dispose();
-        });
+        btnVolver.addActionListener(e -> dispose());
         panelNavegacion.add(btnVolver);
         add(panelNavegacion, BorderLayout.NORTH);
 
@@ -303,8 +298,8 @@ public class VentanaCaracteristicas extends JFrame {
                 tarjeta.addMouseListener(new MouseAdapter() {
                     @Override
                     public void mouseClicked(MouseEvent e) {
-                        new VentanaCaracteristicas(sim, null, usuarioSesion, ventanaCatalogo).setVisible(true);
                         dispose();
+                        new VentanaCaracteristicas(sim, null, usuarioSesion, ventanaCatalogo).setVisible(true);
                     }
                 });
             } else {

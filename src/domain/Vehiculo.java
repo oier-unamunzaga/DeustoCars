@@ -67,7 +67,7 @@ public class Vehiculo {
     	ELECTRICO, GASOLINA, HIBRIDO
     }
     
-    public Vehiculo(Marca marca, String modelo, int anio, double precio, Estado estado, Tipo tipo, String matricula, int km) {
+    public Vehiculo(Marca marca, String modelo, int anio, double precio, Estado estado, Tipo tipo, String matricula, int km,Usuario u) {
         this.marca = marca;
         this.modelo = modelo;
         this.anio = anio;
@@ -80,7 +80,7 @@ public class Vehiculo {
 
     // Constructor compatible con el código anterior de Prueba.java.
     public Vehiculo(Marca marca, String modelo, int anio, double precio, Estado estado) {
-        this(marca, modelo, anio, precio, estado, null, null, 0);
+        this(marca, modelo, anio, precio, estado, null, null, 0, null);
     }
 
     public Marca getMarca() {
