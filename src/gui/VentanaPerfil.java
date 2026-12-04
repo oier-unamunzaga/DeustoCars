@@ -5,9 +5,11 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.Point;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.util.ArrayList;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
 import java.util.List;
 
 import javax.swing.BorderFactory;
@@ -21,13 +23,15 @@ import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellRenderer;
 
+import db.GestorDB;
 import domain.Solicitud;
+import domain.Solicitud.EstadoSolicitud;
+import domain.Usuario;
 import domain.Vehiculo;
-import domain.Vehiculo.Estado;
-import domain.Vehiculo.Marca;
-import domain.Vehiculo.Tipo;
 
 public class VentanaPerfil extends JFrame{
+	private static final long serialVersionUID = 1L; //Evita el warning de clase serializable
+	
 	//Paneles
 	private JPanel panelNorte, panelUsuario, panelCentro, panelCabecera, panelTitulo, panelEditar, panelSecciones, panelTabla, panelAcciones;
 	
@@ -46,12 +50,19 @@ public class VentanaPerfil extends JFrame{
 	private List<Vehiculo> lFavoritos;
 	private List<Solicitud> lMisSolicitudes, lSolicitudesRecibidas;
 	private String seccion;
+	private Usuario usuario; 
+	private GestorDB gestorDB;
+	private int filaSeleccionada; //Fila de la tabla en la que ha hecho click el usuario (-1 si no hay ninguna)
 	
-	public VentanaPerfil(String usuario, List<Vehiculo> lf, List<Solicitud> lms, List<Solicitud> lsr) {
+	public VentanaPerfil(Usuario u) {
 		super();
-		lFavoritos = lf;
-		lMisSolicitudes = lms;
-		lSolicitudesRecibidas = lsr;
+		usuario = u;
+		gestorDB = new GestorDB();
+		
+		//Cargamos de la BBDD los datos del usuario
+		lFavoritos = gestorDB.obtenerFavoritos(usuario);
+		lMisSolicitudes = gestorDB.obtenerSolicitudesRealizadas(usuario);
+		lSolicitudesRecibidas = gestorDB.obtenerSolicitudesRecibidas(usuario);
 		
 		//Propiedades de la ventana
 		setBounds(200, 100, 900, 600);
@@ -84,7 +95,7 @@ public class VentanaPerfil extends JFrame{
 		//panelNorte: logo a la izquierda, usuario y botones a la derecha
 		lblLogo = new JLabel("DeustoCars");
 		lblLogo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 24));
-		lblUsuario = new JLabel("Usuario: " + usuario);
+		lblUsuario = new JLabel("Usuario: " + usuario.getUsername());
 		btnPerfil = new JButton("Perfil");
 		btnCerrarSesion = new JButton("Cerrar sesión");
 		panelUsuario.add(lblUsuario);
@@ -128,6 +139,7 @@ public class VentanaPerfil extends JFrame{
 		tabla.setRowHeight(30);
 		tabla.getTableHeader().setReorderingAllowed(false);
 		seccion = "FAVORITOS";
+		filaSeleccionada = -1; //Al principio no hay ninguna fila seleccionada
 
 		btnAccion1 = new JButton("Ver detalle");
 		btnAccion2 = new JButton("Quitar de favoritos");
@@ -151,20 +163,29 @@ public class VentanaPerfil extends JFrame{
 			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
 					boolean hasFocus, int row, int column) {
 				JLabel l = new JLabel();
-				if (value != null) { //Evita el NullPointerException si la celda está vacía
+				if (value != null) { 
 					l.setText(value.toString());
 				}
 				l.setOpaque(true);
-				if (isSelected) { //Para que se vea la fila seleccionada
+				if (isSelected) { 
 					l.setBackground(Color.LIGHT_GRAY);
 				} else {
 					l.setBackground(Color.WHITE);
 				}
-				if ("En venta".equals(value) || "Aceptada".equals(value)) {
+				if (Vehiculo.Estado.EN_VENTA.equals(value)) {
+					l.setText("En venta");
 					l.setForeground(new Color(0, 130, 0));
-				} else if ("Vendido".equals(value) || "Rechazada".equals(value)) {
+				} else if (Vehiculo.Estado.VENDIDO.equals(value)) {
+					l.setText("Vendido");
 					l.setForeground(Color.RED);
-				} else if ("Pendiente".equals(value)) {
+				} else if (EstadoSolicitud.ACEPTADA.equals(value)) {
+					l.setText("Aceptada");
+					l.setForeground(new Color(0, 130, 0));
+				} else if (EstadoSolicitud.RECHADADA.equals(value)) {
+					l.setText("Rechazada");
+					l.setForeground(Color.RED);
+				} else if (EstadoSolicitud.PENDIENTE.equals(value)) {
+					l.setText("Pendiente");
 					l.setForeground(Color.ORANGE);
 				}
 				return l;
@@ -172,12 +193,40 @@ public class VentanaPerfil extends JFrame{
 		});
 		
 		//Listeners
+
+		//Al hacer click en la tabla guardamos la fila pulsada
+		tabla.addMouseListener(new MouseListener() {
+
+			@Override
+			public void mouseReleased(MouseEvent e) {
+			}
+
+			@Override
+			public void mousePressed(MouseEvent e) {
+			}
+
+			@Override
+			public void mouseExited(MouseEvent e) {
+			}
+
+			@Override
+			public void mouseEntered(MouseEvent e) {
+			}
+
+			@Override
+			public void mouseClicked(MouseEvent e) {
+				Point p = e.getPoint(); //Coordenadas (x, y) en las que se ha hecho click
+				filaSeleccionada = tabla.rowAtPoint(p); //Fila que hay en ese punto (-1 si no hay ninguna)
+			}
+		});
+
 		btnMisAnuncios.addActionListener(new ActionListener() {
 
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				//Aquí se abrirá la Ventana 3 de Oier
-				JOptionPane.showMessageDialog(null, "Aquí se abrirá la Ventana 3 (Publicar y gestionar anuncios)");
+				//Abrimos la Ventana 3 de Oier (Publicar y gestionar anuncios)
+				VentanaPublicacionYGestionAnuncios ventana = new VentanaPublicacionYGestionAnuncios();
+				ventana.setVisible(true);
 			}
 		});
 
@@ -185,6 +234,7 @@ public class VentanaPerfil extends JFrame{
 
 			@Override
 			public void actionPerformed(ActionEvent e) {
+				lFavoritos = gestorDB.obtenerFavoritos(usuario); //Recargamos de la BBDD
 				modeloTabla = new ModeloFavoritos(lFavoritos);
 				tabla.setModel(modeloTabla);
 				lblSeccion.setText("Mis favoritos");
@@ -192,6 +242,7 @@ public class VentanaPerfil extends JFrame{
 				btnAccion2.setText("Quitar de favoritos");
 				btnAccion2.setVisible(true);
 				seccion = "FAVORITOS";
+				filaSeleccionada = -1;
 			}
 		});
 
@@ -199,12 +250,14 @@ public class VentanaPerfil extends JFrame{
 
 			@Override
 			public void actionPerformed(ActionEvent e) {
+				lMisSolicitudes = gestorDB.obtenerSolicitudesRealizadas(usuario); //Recargamos de la BBDD
 				modeloTabla = new ModeloSolicitudes(lMisSolicitudes);
 				tabla.setModel(modeloTabla);
 				lblSeccion.setText("Mis solicitudes");
 				btnAccion1.setText("Ver detalle");
-				btnAccion2.setVisible(false); //En esta sección solo hay un botón
+				btnAccion2.setVisible(false);
 				seccion = "MIS_SOLICITUDES";
+				filaSeleccionada = -1;
 			}
 		});
 
@@ -212,6 +265,7 @@ public class VentanaPerfil extends JFrame{
 
 			@Override
 			public void actionPerformed(ActionEvent e) {
+				lSolicitudesRecibidas = gestorDB.obtenerSolicitudesRecibidas(usuario); //Recargamos de la BBDD
 				modeloTabla = new ModeloSolicitudes(lSolicitudesRecibidas);
 				tabla.setModel(modeloTabla);
 				lblSeccion.setText("Solicitudes recibidas");
@@ -219,23 +273,83 @@ public class VentanaPerfil extends JFrame{
 				btnAccion2.setText("Rechazar");
 				btnAccion2.setVisible(true);
 				seccion = "RECIBIDAS";
+				filaSeleccionada = -1;
 			}
 		});
 
+		//Perfil: vuelve a la sección inicial (Mis favoritos)
+		btnPerfil.addActionListener(new ActionListener() {
+
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				btnFavoritos.doClick(); //Hace lo mismo que si se pulsara el botón Mis favoritos
+			}
+		});
+
+		//Botón de acción 1: Ver detalle (favoritos y mis solicitudes) o Aceptar (recibidas)
 		btnAccion1.addActionListener(new ActionListener() {
 
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				//De momento solo avisa; falta saber qué fila está seleccionada
-				JOptionPane.showMessageDialog(null, btnAccion1.getText() + " (sección " + seccion + ") - pendiente");
+				if (filaSeleccionada == -1) {
+					JOptionPane.showMessageDialog(null, "Selecciona primero una fila de la tabla");
+				} else if (seccion.equals("FAVORITOS")) {
+					Vehiculo v = lFavoritos.get(filaSeleccionada);
+					JOptionPane.showMessageDialog(null, "Marca: " + v.getMarca() + "\nModelo: " + v.getModelo()
+							+ "\nAño: " + v.getAnio() + "\nPrecio: " + v.getPrecio() + " €" + "\nKm: " + v.getKm()
+							+ "\nTipo: " + v.getTipo() + "\nMatrícula: " + v.getMatricula() + "\nEstado: " + v.getEstado());
+				} else if (seccion.equals("MIS_SOLICITUDES")) {
+					Solicitud s = lMisSolicitudes.get(filaSeleccionada);
+					Vehiculo v = s.getVehiculo();
+					JOptionPane.showMessageDialog(null, "Marca: " + v.getMarca() + "\nModelo: " + v.getModelo()
+							+ "\nAño: " + v.getAnio() + "\nPrecio: " + v.getPrecio() + " €" + "\nKm: " + v.getKm()
+							+ "\nTipo: " + v.getTipo() + "\nMatrícula: " + v.getMatricula() + "\nVendedor: " + v.getUsuario().getUsername()
+							+ "\n\nFecha de la solicitud: " + s.getFecha() + "\nEstado de la solicitud: " + s.getEstado());
+				} else if (seccion.equals("RECIBIDAS")) {
+					//Aceptar la solicitud
+					Solicitud s = lSolicitudesRecibidas.get(filaSeleccionada);
+					if (!s.getEstado().equals(EstadoSolicitud.PENDIENTE)) {
+						JOptionPane.showMessageDialog(null, "Esta solicitud ya está " + s.getEstado());
+					} else {
+						s.setEstado(EstadoSolicitud.ACEPTADA);
+						gestorDB.actualizarEstadoSolicitud(s);
+						s.getVehiculo().setEstado(Vehiculo.Estado.VENDIDO); //el anuncio pasa a vendido
+						gestorDB.actualizarVehiculo(s.getVehiculo());
+						gestorDB.rechazarSolicitudesPendientes(s.getVehiculo()); //Las demás de ese coche se rechazan
+						btnSolicitudesRecibidas.doClick(); //Volvemos a cargar la tabla desde la BBDD
+						JOptionPane.showMessageDialog(null, "Solicitud aceptada. El vehículo ha pasado a Vendido");
+					}
+				}
 			}
 		});
 
+		//Botón de acción 2: Quitar de favoritos (favoritos) o Rechazar (recibidas)
 		btnAccion2.addActionListener(new ActionListener() {
 
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				JOptionPane.showMessageDialog(null, btnAccion2.getText() + " (sección " + seccion + ") - pendiente");
+				if (filaSeleccionada == -1) {
+					JOptionPane.showMessageDialog(null, "Selecciona primero una fila de la tabla");
+				} else if (seccion.equals("FAVORITOS")) {
+					Vehiculo v = lFavoritos.get(filaSeleccionada);
+					if (gestorDB.quitarFavorito(usuario, v)) { //se borra de la BBDD
+						btnFavoritos.doClick(); //Volvemos a cargar la tabla desde la BBDD
+						JOptionPane.showMessageDialog(null, v.getMarca() + " " + v.getModelo() + " quitado de favoritos");
+					} else {
+						JOptionPane.showMessageDialog(null, "No se ha podido quitar de favoritos");
+					}
+				} else if (seccion.equals("RECIBIDAS")) {
+					//Rechazar la solicitud
+					Solicitud s = lSolicitudesRecibidas.get(filaSeleccionada);
+					if (!s.getEstado().equals(EstadoSolicitud.PENDIENTE)) {
+						JOptionPane.showMessageDialog(null, "Esta solicitud ya está " + s.getEstado());
+					} else {
+						s.setEstado(EstadoSolicitud.RECHADADA);
+						gestorDB.actualizarEstadoSolicitud(s);
+						btnSolicitudesRecibidas.doClick(); //Volvemos a cargar la tabla desde la BBDD
+						JOptionPane.showMessageDialog(null, "Solicitud rechazada");
+					}
+				}
 			}
 		});
 
@@ -243,7 +357,8 @@ public class VentanaPerfil extends JFrame{
 
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				JOptionPane.showMessageDialog(null, "Editar datos - pendiente");
+				//Abre la ventana para editar los datos
+				new VentanaEditarDatos(usuario, gestorDB, lblUsuario);
 			}
 		});
 
@@ -251,8 +366,11 @@ public class VentanaPerfil extends JFrame{
 
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				//Aquí se volverá a la Ventana 5 (Iniciar sesión)
-				JOptionPane.showMessageDialog(null, "Cerrar sesión - pendiente");
+				//Volvemos a la Ventana de iniciar sesion y cerramos esta
+				JOptionPane.showMessageDialog(null, "Has cerrado sesión");
+				VentanaIniciarSesion ventana = new VentanaIniciarSesion();
+				ventana.setVisible(true);
+				dispose(); //Cerramos esta ventana
 			}
 		});
 		
@@ -261,21 +379,39 @@ public class VentanaPerfil extends JFrame{
 	}
 	
 	public static void main(String[] args) {
-		//Datos de prueba
-		Vehiculo v1 = new Vehiculo(Marca.TOYOTA, "Corolla", 2019, 18500, Estado.EN_VENTA,Tipo.HIBRIDO, "1234ABC", 60000);
-		Vehiculo v2 = new Vehiculo(Marca.SEAT, "Ibiza", 2015, 9900, Estado.VENDIDO, Tipo.GASOLINA, "5678DEF", 120000);
-		Vehiculo v3 = new Vehiculo(Marca.TESLA, "Model 3", 2024, 41000, Estado.EN_VENTA, Tipo.ELECTRICO, "1234ABC", 30000);
-		List<Vehiculo> lf = new ArrayList<>();
-		lf.add(v1);
-		lf.add(v2);
+		//Datos de prueba en la BBDD, esto me los ha dado la IA
+		GestorDB gestorDB = new GestorDB();
+		gestorDB.crearBBDD();
 
-		List<Solicitud> lms = new ArrayList<>();
-		lms.add(new Solicitud(v3, "pablo", "18/11/2026", "Pendiente"));
+		if (!gestorDB.existeUsuario("pablo.hierro")) {
+			Usuario pablo = new Usuario("Pablo", "Hierro", 20, "pablo.hierro", "pablo.hierro@opendeusto.es", "Pablo2026!");
+			Usuario ana = new Usuario("Ana", "García", 22, "ana_g", "ana.garcia@gmail.com", "Ana2026!");
+			Usuario mikel = new Usuario("Mikel", "Etxebarria", 25, "mikel", "mikel.etxe@gmail.com", "Mikel2026!");
+			gestorDB.guardarUsuario(pablo);
+			gestorDB.guardarUsuario(ana);
+			gestorDB.guardarUsuario(mikel);
 
-		List<Solicitud> lsr = new ArrayList<>();
-		lsr.add(new Solicitud(v1, "ana_g", "17/11/2026", "Pendiente"));
-		lsr.add(new Solicitud(v1, "mikel", "15/11/2026", "Rechazada"));
+			Vehiculo v1 = new Vehiculo(Vehiculo.Marca.TOYOTA, "Corolla", 2019, 18500, Vehiculo.Estado.EN_VENTA, Vehiculo.Tipo.HIBRIDO, "1234ABC", 60000, pablo);
+			Vehiculo v2 = new Vehiculo(Vehiculo.Marca.SEAT, "Ibiza", 2015, 9900, Vehiculo.Estado.VENDIDO, Vehiculo.Tipo.GASOLINA, "5678DEF", 120000, ana);
+			Vehiculo v3 = new Vehiculo(Vehiculo.Marca.TESLA, "Model 3", 2021, 32000, Vehiculo.Estado.EN_VENTA, Vehiculo.Tipo.ELECTRICO, "9012GHI", 40000, mikel);
+			gestorDB.guardarVehiculo(v1);
+			gestorDB.guardarVehiculo(v2);
+			gestorDB.guardarVehiculo(v3);
 
-		new VentanaPerfil("pablo", lf, lms, lsr);
+			gestorDB.anadirFavorito(pablo, v2);
+			gestorDB.anadirFavorito(pablo, v3);
+
+			gestorDB.guardarSolicitud(new Solicitud(v3, pablo, "18/11/2026", EstadoSolicitud.PENDIENTE)); 
+			gestorDB.guardarSolicitud(new Solicitud(v1, ana, "17/11/2026", EstadoSolicitud.PENDIENTE));   
+			gestorDB.guardarSolicitud(new Solicitud(v1, mikel, "15/11/2026", EstadoSolicitud.PENDIENTE));
+		}
+
+		//Abrimos la ventana con el usuario guardado en la BBDD
+		Usuario pablo = gestorDB.obtenerUsuario("pablo.hierro");
+		if (pablo == null) {
+			JOptionPane.showMessageDialog(null, "No se ha podido cargar el usuario de la base de datos");
+		} else {
+			new VentanaPerfil(pablo);
+		}
 	}
 }
