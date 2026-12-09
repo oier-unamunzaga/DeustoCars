@@ -36,7 +36,7 @@ public class VentanaCrearCuenta extends JDialog {
     private GestorDB gestorDB;
 
     public VentanaCrearCuenta() {
-        this(null, new GestorDB());
+        this(null, GestorDB.obtenerInstancia());
     }
 
     public VentanaCrearCuenta(VentanaCatalogo ventanaCatalogo, GestorDB gestorDB) {
@@ -236,7 +236,7 @@ public class VentanaCrearCuenta extends JDialog {
     }
 
     public static void main(String[] args) {
-        VentanaCrearCuenta ventana = new VentanaCrearCuenta(null, new GestorDB());
+        VentanaCrearCuenta ventana = new VentanaCrearCuenta(null, GestorDB.obtenerInstancia());
         ventana.setVisible(true);
     }
 }

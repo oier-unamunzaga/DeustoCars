@@ -1,9 +1,11 @@
 package gui.util;
 
 import java.awt.BorderLayout;
+import java.awt.Dialog;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Image;
+import java.awt.Window;
 
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -27,11 +29,13 @@ public class CarruselMarcasVehiculosDisponibles extends JDialog {
 	private final JButton bIniciar;
 	private final JButton bParar;
 
-	public CarruselMarcasVehiculosDisponibles() {
+	public CarruselMarcasVehiculosDisponibles(Window padre) {
+		// Cambios realizados con IA
+		super(padre, "Marcas disponibles", Dialog.ModalityType.MODELESS);
 		setTitle("Marcas disponibles");
 		setSize(500, 650);
 		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-		setLocationRelativeTo(null);
+		setLocationRelativeTo(padre);
 
 		lbMarca = new JLabel();
 		lbMarca.setHorizontalAlignment(SwingConstants.CENTER);
@@ -59,7 +63,7 @@ public class CarruselMarcasVehiculosDisponibles extends JDialog {
 			paraCarrusel();
 		});
 
-		setVisible(true);
+//		setVisible(true);
 	}
 
 	// Hilo que recorre todas las marcas definidas en Vehiculo.Marca.

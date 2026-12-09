@@ -28,6 +28,7 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.TableCellRenderer;
 
+import db.GestorDB;
 import domain.Vehiculo;
 import domain.Usuario;
 import domain.Vehiculo.Estado;
@@ -51,6 +52,7 @@ public class VentanaPublicacionYGestionAnuncios extends JDialog {
 
     private JPanel contentPane = new JPanel(new BorderLayout(0, 3));
     private Usuario usuario;
+    private GestorDB gestorDB;
 
     private Vehiculo cocheSeleccionado;
     private JTextField tfMarca;
@@ -72,6 +74,7 @@ public class VentanaPublicacionYGestionAnuncios extends JDialog {
     public VentanaPublicacionYGestionAnuncios(JDialog padre, Usuario usuario) {
         super(padre, "Mis anuncios", true);
         this.usuario = usuario;
+        this.gestorDB = GestorDB.obtenerInstancia();
 
         setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         setSize(1200, 700);
@@ -211,13 +214,15 @@ public class VentanaPublicacionYGestionAnuncios extends JDialog {
         });
 
         setLocationRelativeTo(padre);
-        cargarDatosDePrueba();
+        cargarVehiculosUsuario();
     }
 
-    //Datos de prueba
-    private void cargarDatosDePrueba() {
-        coches.add(new Vehiculo(Marca.TOYOTA, "Corolla", 2021, 18500, Estado.EN_VENTA, Tipo.HIBRIDO, "1234ABC", 45000, usuario));
-        coches.add(new Vehiculo(Marca.SEAT, "Ibiza", 2019, 12900, Estado.VENDIDO, Tipo.GASOLINA, "5678DEF", 80000, usuario));
+    // Carga desde la BBDD los anuncios del usuario que ha iniciado sesion.
+    private void cargarVehiculosUsuario() {
+        coches.clear();
+        if (usuario != null) {
+            coches.addAll(gestorDB.obtenerVehiculosPorUsuario(usuario.getId()));
+        }
         actualizarTabla();
     }
 
@@ -327,9 +332,11 @@ public class VentanaPublicacionYGestionAnuncios extends JDialog {
         	if (Double.parseDouble(tfPrecio.getText()) <= 0) {
         		JOptionPane.showMessageDialog(this, "El Precio debe ser mayor de 0.",
                         "Datos incorrectos", JOptionPane.WARNING_MESSAGE);
+			return;
         	}
             cocheSeleccionado.setPrecio(Double.parseDouble(tfPrecio.getText()));
             cocheSeleccionado.setEstado((Estado) cbEstado.getSelectedItem());
+            gestorDB.actualizarVehiculo(cocheSeleccionado);
             actualizarTabla();
             mostrarDetalles(cocheSeleccionado, false);
         } catch (NumberFormatException excepcion) {
@@ -341,29 +348,60 @@ public class VentanaPublicacionYGestionAnuncios extends JDialog {
     //Metodo para guardar los datos del nuevo vehiculo
     private void guardarNuevoVehiculo() {
         try {
+			if (usuario == null) {
+				JOptionPane.showMessageDialog(this,
+						"Debes iniciar sesion para publicar un vehiculo.",
+						"Sesion requerida", JOptionPane.WARNING_MESSAGE);
+				return;
+			}
+
+			String modelo = tfModelo.getText().trim();
+			String matricula = tfMatricula.getText().trim();
+			if (modelo.isEmpty() || matricula.isEmpty()) {
+				JOptionPane.showMessageDialog(this,
+						"El modelo y la matricula son obligatorios.",
+						"Datos incorrectos", JOptionPane.WARNING_MESSAGE);
+				return;
+			}
+
         	if (Double.parseDouble(tfPrecio.getText()) <= 0) {
         		JOptionPane.showMessageDialog(this, "El Precio debe ser mayor de 0.",
                         "Datos incorrectos", JOptionPane.WARNING_MESSAGE);
+				return;
         	}
         	if (Integer.parseInt(tfAnio.getText()) < 1800) {
         		JOptionPane.showMessageDialog(this, "El año tiene que ser mayor a 1800.", 
         				"Datos incorrectos", JOptionPane.WARNING_MESSAGE);
+				return;
         	}
         	if (Integer.parseInt(tfKm.getText()) < 0) {
         		JOptionPane.showMessageDialog(this, "Los kilometros deben ser al meneos 0.",
                         "Datos incorrectos", JOptionPane.WARNING_MESSAGE);
+				return;
+			}
+			if (gestorDB.existeMatricula(matricula)) {
+				JOptionPane.showMessageDialog(this,
+						"Ya existe un vehiculo con esa matricula.",
+						"Matricula repetida", JOptionPane.WARNING_MESSAGE);
+				return;
         	}
 			Marca marcaSeleccionada = (Marca) cbMarca.getSelectedItem();
 			Estado estadoSeleccionado = (Estado) cbEstado.getSelectedItem();
 			Tipo tipoSeleccionado = (Tipo) cbTipo.getSelectedItem();
 			Vehiculo nuevo = new Vehiculo(marcaSeleccionada, 
-            		tfModelo.getText(),
+                    modelo,
                     Integer.parseInt(tfAnio.getText()), 
                     Double.parseDouble(tfPrecio.getText()),
 					estadoSeleccionado, 
                     tipoSeleccionado, 
-                    tfMatricula.getText(),
+                    matricula,
                     Integer.parseInt(tfKm.getText()), usuario);
+			if (!gestorDB.guardarVehiculo(nuevo)) {
+				JOptionPane.showMessageDialog(this,
+						"No se ha podido guardar el vehiculo en la base de datos.",
+						"Error", JOptionPane.ERROR_MESSAGE);
+				return;
+			}
             coches.add(nuevo);
             actualizarTabla();
             mostrarDetalles(nuevo, false);
@@ -375,7 +413,14 @@ public class VentanaPublicacionYGestionAnuncios extends JDialog {
 
     //Metodo que se usa en el TableCellEditor
     public void eliminarVehiculo(Vehiculo coche) {
-        coches.remove(coche);
+		if (gestorDB.eliminarVehiculo(coche)) {
+			coches.remove(coche);
+		} else {
+			JOptionPane.showMessageDialog(this,
+					"No se ha podido eliminar el vehiculo de la base de datos.",
+					"Error", JOptionPane.ERROR_MESSAGE);
+			return;
+		}
         actualizarTabla();
         pDetalles.removeAll();
         pDetalles.revalidate(); //Recalcula el layout del render la tabla
@@ -383,9 +428,11 @@ public class VentanaPublicacionYGestionAnuncios extends JDialog {
     }
     
     
-    public static void main(String[] args) {
-        VentanaPublicacionYGestionAnuncios ventana =
-                new VentanaPublicacionYGestionAnuncios(null, null);
-        ventana.setVisible(true);
-    }
+    // Main de prueba desactivado: esta ventana se abre desde mainCatalogo,
+    // pasando por el flujo de sesion y perfil.
+    // public static void main(String[] args) {
+    //     VentanaPublicacionYGestionAnuncios ventana =
+    //             new VentanaPublicacionYGestionAnuncios(null, null);
+    //     ventana.setVisible(true);
+    // }
 }
