@@ -18,25 +18,24 @@ public class SolicitudCompra extends JDialog {
     private JComboBox<String> cmbFormaPago;
     private JTextArea txtObservaciones;
 
-    public SolicitudCompra(JFrame parent, Vehiculo vehiculo, Usuario usuarioSesion) {
+    public SolicitudCompra(JDialog parent, Vehiculo vehiculo, Usuario usuarioSesion) {
         super(parent, "Tramitar Solicitud de Compra", true);
         this.vehiculo = vehiculo;
         this.usuarioSesion = usuarioSesion;
 
         setSize(470, 440);
         setLocationRelativeTo(parent);
+        setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         setResizable(false);
         setLayout(new BorderLayout(10, 10));
         ((JPanel) getContentPane()).setBorder(new EmptyBorder(15, 15, 15, 15));
 
-        // Resumen superior del vehículo
         JPanel panelVehiculo = new JPanel(new GridLayout(2, 1, 0, 4));
         panelVehiculo.setBorder(BorderFactory.createTitledBorder("INFORMACIÓN DEL VEHÍCULO"));
         panelVehiculo.add(new JLabel("Vehículo: " + vehiculo.getMarca() + " " + vehiculo.getModelo() + " (" + vehiculo.getAnio() + ")"));
         panelVehiculo.add(new JLabel(String.format("Precio: %,.2f € · Tipo: %s", vehiculo.getPrecio(), vehiculo.getTipo())));
         add(panelVehiculo, BorderLayout.NORTH);
 
-        // Campos del formulario
         JPanel panelForm = new JPanel();
         panelForm.setLayout(new BoxLayout(panelForm, BoxLayout.Y_AXIS));
 
@@ -56,7 +55,6 @@ public class SolicitudCompra extends JDialog {
         panelForm.add(crearBloque("Observaciones para el Vendedor:", new JScrollPane(txtObservaciones)));
         add(panelForm, BorderLayout.CENTER);
 
-        // Botones inferiores
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton btnCancelar = new JButton("Cancelar");
         JButton btnEnviar = new JButton("Enviar Solicitud");
@@ -82,7 +80,6 @@ public class SolicitudCompra extends JDialog {
         String formaPago = (String) cmbFormaPago.getSelectedItem();
         String observaciones = txtObservaciones.getText().trim();
 
-        // RF-20: Validaciones de datos introducidos
         if (nombre.isEmpty()) {
             JOptionPane.showMessageDialog(this, "El nombre completo es obligatorio.", "Error de validación", JOptionPane.ERROR_MESSAGE);
             return;
@@ -92,7 +89,6 @@ public class SolicitudCompra extends JDialog {
             return;
         }
 
-        // Mañana sustituirás el interior de este método por la llamada a GestorBD
         guardarSolicitudTemporal(nombre, email, formaPago, observaciones);
     }
 
