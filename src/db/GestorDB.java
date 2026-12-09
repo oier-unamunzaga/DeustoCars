@@ -21,6 +21,20 @@ public class GestorDB {
 	//Base de datos SQLite que se guardará dentro de resources/db.
 	private static final String BBDD = "resources/db/deustocars.db";
 	protected static final String CONNECTION_STRING = "jdbc:sqlite:" + BBDD;
+	private static GestorDB instancia;
+
+	// Instancia compartida creada desde mainCatalogo para que las ventanas
+	// utilicen la misma configuracion de la base de datos.
+	public static void establecerInstancia(GestorDB gestorDB) {
+		instancia = gestorDB;
+	}
+
+	public static GestorDB obtenerInstancia() {
+		if (instancia == null) {
+			instancia = new GestorDB();
+		}
+		return instancia;
+	}
 
 	//METODOS PRINCIPALES DE LA  BBDD
 	public void crearBBDD() {
@@ -117,7 +131,7 @@ public class GestorDB {
 	
 	//METODOS DE LOS VEHICULOS
 		//Al crear un anuncio
-	public void guardarVehiculo(Vehiculo v) {
+	public boolean guardarVehiculo(Vehiculo v) {
 		String sql = "INSERT INTO VEHICULO (MARCA, MODELO, ANIO, PRECIO, ESTADO, TIPO, MATRICULA, KM, ID_USUARIO) "
 				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
 		
@@ -135,6 +149,7 @@ public class GestorDB {
 			
 			if (pstmt.executeUpdate() != 1) {
 				System.err.println("[VEHICULO] No se ha insertado correctamente el vehiculo");
+				return false;
 			} else {
 				//Le añadimos el valor del ID al vehiculo una vez añadido a la BBDD
 				//ya que al ser autoincremental se tiene que crear desde la BBDD
@@ -151,12 +166,15 @@ public class GestorDB {
 				} catch (SQLException e) {
 					// TODO: handle exception
 					System.err.format("[VEHICULO] Error al insertar el ID: %s\n", e.getMessage());
+					return false;
 				}
 			}
+			return true;
 			
 		} catch (SQLException e) {
 			// TODO: handle exception
 			System.err.format("[VEHICULO] Error al insertar el vehiculo: %s\n", e.getMessage());
+			return false;
 		}
 	}
 		//Al crear un anuncio
@@ -191,11 +209,76 @@ public class GestorDB {
 	        //Pasandole el ID correspondiente
 	        pstmt.setInt(4, v.getId());
 
-	        pstmt.executeUpdate();
+	        if (pstmt.executeUpdate() == 1) {
+	        	System.out.println("[VEHICULO] Se ha actualizado correctamente el vehiculo con ID: " + v.getId());
+	        } else {
+	        	System.out.println("[VEHICULO] No se ha encontrado el vehiculo con ID: " + v.getId());
+	        }
 
 	    } catch (SQLException e) {
 	        e.printStackTrace();
 	    }
+	}
+		//Obtiene solamente los vehiculos publicados por un usuario.
+	public List<Vehiculo> obtenerVehiculosPorUsuario(int idUsuario) {
+		List<Vehiculo> vehiculos = new ArrayList<Vehiculo>();
+		String sql = "SELECT * FROM VEHICULO WHERE ID_USUARIO = ?";
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+				PreparedStatement pstmt = con.prepareStatement(sql)) {
+			pstmt.setInt(1, idUsuario);
+			ResultSet rs = pstmt.executeQuery();
+
+			while (rs.next()) {
+				Usuario usuario = obtenerUsuarioPorId(rs.getInt("ID_USUARIO"));
+				Vehiculo v = new Vehiculo(Marca.valueOf(rs.getString("MARCA")),
+						rs.getString("MODELO"),
+						rs.getInt("ANIO"),
+						rs.getDouble("PRECIO"),
+						Estado.valueOf(rs.getString("ESTADO")),
+						Tipo.valueOf(rs.getString("TIPO")),
+						rs.getString("MATRICULA"),
+						rs.getInt("KM"),
+						usuario);
+				v.setId(rs.getInt("ID"));
+				vehiculos.add(v);
+			}
+		} catch (SQLException e) {
+			System.err.format("[VEHICULO] Error al obtener los vehiculos del usuario: %s\n", e.getMessage());
+		}
+		return vehiculos;
+	}
+		// Elimina un vehiculo utilizando su ID.
+	public boolean eliminarVehiculo(Vehiculo v) {
+		String sqlFavoritos = "DELETE FROM FAVORITO WHERE ID_VEHICULO = ?";
+		String sqlSolicitudes = "DELETE FROM SOLICITUD WHERE ID_VEHICULO = ?";
+		String sqlVehiculo = "DELETE FROM VEHICULO WHERE ID = ?";
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+				PreparedStatement pstmtFavoritos = con.prepareStatement(sqlFavoritos);
+				PreparedStatement pstmtSolicitudes = con.prepareStatement(sqlSolicitudes);
+				PreparedStatement pstmtVehiculo = con.prepareStatement(sqlVehiculo)) {
+			con.setAutoCommit(false);
+
+			pstmtFavoritos.setInt(1, v.getId());
+			pstmtFavoritos.executeUpdate();
+			pstmtSolicitudes.setInt(1, v.getId());
+			pstmtSolicitudes.executeUpdate();
+			pstmtVehiculo.setInt(1, v.getId());
+			boolean eliminado = pstmtVehiculo.executeUpdate() == 1;
+
+			if (eliminado) {
+				con.commit();
+				System.out.println("[VEHICULO] Se ha eliminado correctamente el vehiculo con ID: " + v.getId());
+			} else {
+				con.rollback();
+				System.out.println("[VEHICULO] No se ha encontrado el vehiculo con ID: " + v.getId());
+			}
+			return eliminado;
+		} catch (SQLException e) {
+			System.err.println("[VEHICULO] Error al eliminar el vehiculo: " + e.getMessage());
+			return false;
+		}
 	}
 
 		//Al abrir el catalogo
