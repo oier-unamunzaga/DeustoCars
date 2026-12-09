@@ -34,7 +34,7 @@ public class VentanaIniciarSesion extends JDialog {
 	private GestorDB gestorDB;
 
 	public VentanaIniciarSesion() {
-		this(null, new GestorDB());
+		this(null, GestorDB.obtenerInstancia());
 	}
 	
 	public VentanaIniciarSesion(VentanaCatalogo ventanaCatalogo, GestorDB gestorDB) {
@@ -171,7 +171,7 @@ public class VentanaIniciarSesion extends JDialog {
 	}
 
 	public static void main(String[] args) {
-		VentanaIniciarSesion ventana = new VentanaIniciarSesion(null, new GestorDB());
+		VentanaIniciarSesion ventana = new VentanaIniciarSesion(null, GestorDB.obtenerInstancia());
         ventana.setVisible(true);
 	}
 }
