@@ -1,5 +1,8 @@
 package gui;
 
+import db.GestorDB;
+import domain.Solicitud;
+import domain.Solicitud.EstadoSolicitud;
 import domain.Usuario;
 import domain.Vehiculo;
 import domain.Vehiculo.Estado;
@@ -11,6 +14,7 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -23,6 +27,8 @@ public class VentanaCaracteristicas extends JDialog {
     protected final Map<String, Object> detallesExtra;
     protected final Usuario usuarioSesion;
     protected final JFrame ventanaCatalogo;
+    private final GestorDB gestorDB = new GestorDB();
+    private boolean esFavorito = false;
 
     protected JPanel panelCentral;
     private JLabel lblImagenPrincipal;
@@ -110,12 +116,36 @@ public class VentanaCaracteristicas extends JDialog {
             btnSolicitarCompra.setToolTipText("Este vehículo ya figura como Vendido.");
         }
 
+        if (usuarioSesion != null) {
+            for (Vehiculo fav : gestorDB.obtenerFavoritos(usuarioSesion)) {
+                if (fav.getId() == vehiculo.getId()) {
+                    esFavorito = true;
+                    btnFavoritos.setText("Quitar de favoritos");
+                    break;
+                }
+            }
+            actualizarEstadoBotonSolicitud();
+        }
+
         btnFavoritos.addActionListener(e -> {
             if (usuarioSesion == null) {
                 JOptionPane.showMessageDialog(this, "Debes iniciar sesión para añadir favoritos.", "Sesión requerida", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             JOptionPane.showMessageDialog(this, "Vehículo añadido a favoritos.", "Favoritos", JOptionPane.INFORMATION_MESSAGE);
+            if (esFavorito) {
+                if (gestorDB.quitarFavorito(usuarioSesion, vehiculo)) {
+                    esFavorito = false;
+                    btnFavoritos.setText("Añadir a favoritos");
+                    JOptionPane.showMessageDialog(this, "Vehículo eliminado de favoritos.", "Favoritos", JOptionPane.INFORMATION_MESSAGE);
+                }
+            } else {
+                if (gestorDB.anadirFavorito(usuarioSesion, vehiculo)) {
+                    esFavorito = true;
+                    btnFavoritos.setText("Quitar de favoritos");
+                    JOptionPane.showMessageDialog(this, "Vehículo añadido a favoritos.", "Favoritos", JOptionPane.INFORMATION_MESSAGE);
+                }
+            }
         });
 
         btnSolicitarCompra.addActionListener(e -> {
@@ -127,7 +157,12 @@ public class VentanaCaracteristicas extends JDialog {
                 JOptionPane.showMessageDialog(this, "Este vehículo ya está vendido y no admite solicitudes.", "No disponible", JOptionPane.ERROR_MESSAGE);
                 return;
             }
+            if (vehiculo.getUsuario() != null && vehiculo.getUsuario().getId() == usuarioSesion.getId()) {
+                JOptionPane.showMessageDialog(this, "No puedes solicitar la compra de tu propio vehículo.", "Operación no permitida", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
             new SolicitudCompra(this, vehiculo, usuarioSesion).setVisible(true);
+            actualizarEstadoBotonSolicitud();
         });
 
         panelAcciones.add(btnFavoritos);
@@ -138,6 +173,27 @@ public class VentanaCaracteristicas extends JDialog {
         return panelIzquierdo;
     }
 
+    private void actualizarEstadoBotonSolicitud() {
+        if (usuarioSesion == null || vehiculo.getEstado() == Estado.VENDIDO) {
+            return;
+        }
+        if (vehiculo.getUsuario() != null && vehiculo.getUsuario().getId() == usuarioSesion.getId()) {
+            btnSolicitarCompra.setEnabled(false);
+            btnSolicitarCompra.setToolTipText("Este vehículo pertenece a tu cuenta.");
+            return;
+        }
+        for (Solicitud s : gestorDB.obtenerSolicitudesRealizadas(usuarioSesion)) {
+            if (s.getVehiculo() != null && s.getVehiculo().getId() == vehiculo.getId()
+                    && s.getEstado() == EstadoSolicitud.PENDIENTE) {
+                btnSolicitarCompra.setEnabled(false);
+                btnSolicitarCompra.setText("Solicitud pendiente");
+                btnSolicitarCompra.setToolTipText("Ya tienes una solicitud pendiente para este vehículo.");
+                return;
+            }
+        }
+    }
+    //Generado Con IA:Carga y redimensiona en segundo plano hasta cinco miniaturas
+    //de las imágenes del vehículo sin bloquear la interfaz y, al terminar, muestra la primera fotografía en el visor principal.
     @SuppressWarnings("unchecked")
     private void cargarMiniaturasAsync() {
         List<String> rutas = (List<String>) detallesExtra.getOrDefault("imagenes", Collections.emptyList());
@@ -171,7 +227,8 @@ public class VentanaCaracteristicas extends JDialog {
             }
         }.execute();
     }
-
+    //Generado Con IA:Renderiza en tamaño grande la imagen correspondiente al índice seleccionado en el panel principal,
+    //o muestra un texto descriptivo con la marca, el modelo y el número de vista si el archivo no está disponible.
     @SuppressWarnings("unchecked")
     private void mostrarFotoGrande(int indice) {
         List<String> rutas = (List<String>) detallesExtra.getOrDefault("imagenes", Collections.emptyList());
@@ -250,6 +307,7 @@ public class VentanaCaracteristicas extends JDialog {
             case ELECTRICO: return "Eléctrico";
             case HIBRIDO:   return "Híbrido";
             case GASOLINA:  return "Gasolina";
+            case DIESEL:    return "Diésel";
             default:        return tipo.toString();
         }
     }
@@ -276,7 +334,23 @@ public class VentanaCaracteristicas extends JDialog {
         panelSeccionSimilares.add(panelListaSimilares, BorderLayout.CENTER);
 
         pintarTarjetasSimilares(Collections.emptyList());
+        pintarTarjetasSimilares(obtenerSimilaresDB());
         return panelSeccionSimilares;
+    }
+
+    private List<Vehiculo> obtenerSimilaresDB() {
+        List<Vehiculo> similares = new ArrayList<>();
+        for (Vehiculo v : gestorDB.getVehiculos()) {
+            if (v.getId() != vehiculo.getId() && v.getEstado() == Estado.EN_VENTA) {
+                if (v.getMarca() == vehiculo.getMarca() || v.getTipo() == vehiculo.getTipo()) {
+                    similares.add(v);
+                }
+            }
+            if (similares.size() == 4) {
+                break;
+            }
+        }
+        return similares;
     }
 
     public void pintarTarjetasSimilares(List<Vehiculo> similares) {

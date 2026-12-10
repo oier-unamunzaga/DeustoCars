@@ -35,7 +35,7 @@ public class SolicitudCompra extends JDialog {
         panelVehiculo.add(new JLabel("Vehículo: " + vehiculo.getMarca() + " " + vehiculo.getModelo() + " (" + vehiculo.getAnio() + ")"));
         panelVehiculo.add(new JLabel(String.format("Precio: %,.2f € · Tipo: %s", vehiculo.getPrecio(), vehiculo.getTipo())));
         add(panelVehiculo, BorderLayout.NORTH);
-
+     //Formulario central precargado con los datos del usuario
         JPanel panelForm = new JPanel();
         panelForm.setLayout(new BoxLayout(panelForm, BoxLayout.Y_AXIS));
 
@@ -91,7 +91,7 @@ public class SolicitudCompra extends JDialog {
 
         guardarSolicitudTemporal(nombre, email, formaPago, observaciones);
     }
-
+ //Guardar la solicitud en base de datos y actualizar el estado del vehículo.
     private void guardarSolicitudTemporal(String nombre, String email, String formaPago, String observaciones) {
         JOptionPane.showMessageDialog(this,
                 "Solicitud validada correctamente para " + nombre + " (" + formaPago + ").\n",
