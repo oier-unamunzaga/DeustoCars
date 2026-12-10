@@ -137,7 +137,8 @@ public class VentanaCaracteristicas extends JDialog {
         cargarMiniaturasAsync();
         return panelIzquierdo;
     }
-
+    //Generado Con IA:Carga y redimensiona en segundo plano hasta cinco miniaturas
+    //de las imágenes del vehículo sin bloquear la interfaz y, al terminar, muestra la primera fotografía en el visor principal.
     @SuppressWarnings("unchecked")
     private void cargarMiniaturasAsync() {
         List<String> rutas = (List<String>) detallesExtra.getOrDefault("imagenes", Collections.emptyList());
@@ -171,7 +172,8 @@ public class VentanaCaracteristicas extends JDialog {
             }
         }.execute();
     }
-
+   //Generado Con IA:Renderiza en tamaño grande la imagen correspondiente al índice seleccionado en el panel principal,
+   //o muestra un texto descriptivo con la marca, el modelo y el número de vista si el archivo no está disponible.
     @SuppressWarnings("unchecked")
     private void mostrarFotoGrande(int indice) {
         List<String> rutas = (List<String>) detallesExtra.getOrDefault("imagenes", Collections.emptyList());
