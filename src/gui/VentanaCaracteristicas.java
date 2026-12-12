@@ -6,7 +6,9 @@ import domain.Solicitud.EstadoSolicitud;
 import domain.Usuario;
 import domain.Vehiculo;
 import domain.Vehiculo.Estado;
+import domain.Vehiculo.Marca;
 import domain.Vehiculo.Tipo;
+import gui.tablas.RendererMarca;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -192,6 +194,7 @@ public class VentanaCaracteristicas extends JDialog {
             }
         }
     }
+
     //Generado Con IA:Carga y redimensiona en segundo plano hasta cinco miniaturas
     //de las imágenes del vehículo sin bloquear la interfaz y, al terminar, muestra la primera fotografía en el visor principal.
     @SuppressWarnings("unchecked")
@@ -227,6 +230,7 @@ public class VentanaCaracteristicas extends JDialog {
             }
         }.execute();
     }
+
     //Generado Con IA:Renderiza en tamaño grande la imagen correspondiente al índice seleccionado en el panel principal,
     //o muestra un texto descriptivo con la marca, el modelo y el número de vista si el archivo no está disponible.
     @SuppressWarnings("unchecked")
@@ -246,8 +250,7 @@ public class VentanaCaracteristicas extends JDialog {
         JPanel panelInformacion = new JPanel(new GridLayout(5, 1, 5, 8));
 
         JPanel panelMarcaModelo = new JPanel(new GridLayout(1, 2, 10, 0));
-        String nombreMarca = (vehiculo.getMarca() != null) ? vehiculo.getMarca().getNombre() : "";
-        panelMarcaModelo.add(crearCampoSoloLectura("Marca", nombreMarca));
+        panelMarcaModelo.add(crearPanelMarca(vehiculo.getMarca()));
         panelMarcaModelo.add(crearCampoSoloLectura("Modelo", vehiculo.getModelo()));
         panelInformacion.add(panelMarcaModelo);
 
@@ -292,6 +295,49 @@ public class VentanaCaracteristicas extends JDialog {
         panelInformacion.add(panelGarantia);
 
         return panelInformacion;
+    }
+
+    private JPanel crearPanelMarca(Marca marca) {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBorder(BorderFactory.createTitledBorder("Marca"));
+
+        JLabel lblLogo = new JLabel("", SwingConstants.CENTER);
+        lblLogo.setOpaque(false);
+
+        if (marca != null) {
+            try {
+                JTable tablaAux = new JTable();
+                tablaAux.setRowHeight(55);
+                RendererMarca renderer = new RendererMarca();
+                Component comp = renderer.getTableCellRendererComponent(tablaAux, marca, false, false, 0, 0);
+
+                if (comp instanceof JLabel) {
+                    Icon icono = ((JLabel) comp).getIcon();
+                    if (icono != null) {
+                        if (icono instanceof ImageIcon && icono.getIconHeight() > 55) {
+                            Image img = ((ImageIcon) icono).getImage().getScaledInstance(-1, 48, Image.SCALE_SMOOTH);
+                            lblLogo.setIcon(new ImageIcon(img));
+                        } else {
+                            lblLogo.setIcon(icono);
+                        }
+                        lblLogo.setToolTipText(marca.getNombre());
+                    } else {
+                        lblLogo.setText(marca.getNombre());
+                    }
+                } else if (comp != null) {
+                    if (comp instanceof JComponent) {
+                        ((JComponent) comp).setOpaque(false);
+                    }
+                    panel.add(comp, BorderLayout.CENTER);
+                    return panel;
+                }
+            } catch (Exception e) {
+                lblLogo.setText(marca.getNombre());
+            }
+        }
+
+        panel.add(lblLogo, BorderLayout.CENTER);
+        return panel;
     }
 
     private String textoExtra(String clave, String porDefecto) {
