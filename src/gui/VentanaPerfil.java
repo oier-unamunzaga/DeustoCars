@@ -29,6 +29,9 @@ import domain.Solicitud.EstadoSolicitud;
 import domain.Usuario;
 import domain.Vehiculo;
 
+
+//IAG (herramienta: Claude)
+//ADAPTADO (generado con IA a partir de mi boceto y de versiones anteriores que hice yo. La versión final, con la integración del JDialog, la hizo la IA sobre mi código)
 public class VentanaPerfil extends JDialog{
 	private static final long serialVersionUID = 1L; //Evita el warning de clase serializable
 	
