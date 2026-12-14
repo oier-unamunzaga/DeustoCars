@@ -29,6 +29,9 @@ import domain.Solicitud.EstadoSolicitud;
 import domain.Usuario;
 import domain.Vehiculo;
 
+
+//IAG (herramienta: Claude)
+//ADAPTADO (generado con IA a partir de mi boceto y de versiones anteriores que hice yo. La versión final, con la integración del JDialog, la hizo la IA sobre mi código)
 public class VentanaPerfil extends JDialog{
 	private static final long serialVersionUID = 1L; //Evita el warning de clase serializable
 	
@@ -37,7 +40,7 @@ public class VentanaPerfil extends JDialog{
 	
 	// Componentes
 	private JLabel lblLogo, lblUsuario, lblMiPerfil, lblSubtitulo, lblSeccion, lblNota;
-	private JButton btnPerfil, btnCerrarSesion, btnEditarDatos;
+	private JButton btnCerrarSesion, btnEditarDatos;
 	private JButton btnMisAnuncios, btnFavoritos, btnMisSolicitudes, btnSolicitudesRecibidas;
 	private JButton btnAccion1, btnAccion2;
 	
@@ -98,10 +101,10 @@ public class VentanaPerfil extends JDialog{
 		lblLogo = new JLabel("DeustoCars");
 		lblLogo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 24));
 		lblUsuario = new JLabel("Usuario: " + usuario.getUsername());
-		btnPerfil = new JButton("Perfil");
 		btnCerrarSesion = new JButton("Cerrar sesión");
+		Color fondoOriginalCS = btnCerrarSesion.getBackground();
+		Color letraOriginalCS = btnCerrarSesion.getForeground();
 		panelUsuario.add(lblUsuario);
-		panelUsuario.add(btnPerfil);
 		panelUsuario.add(btnCerrarSesion);
 		panelNorte.add(lblLogo, BorderLayout.WEST);
 		panelNorte.add(panelUsuario, BorderLayout.EAST);
@@ -110,6 +113,8 @@ public class VentanaPerfil extends JDialog{
 		lblMiPerfil = new JLabel("Mi perfil");
 		lblMiPerfil.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
 		btnEditarDatos = new JButton("Editar datos");
+		Color fondoOriginalED = btnEditarDatos.getBackground();
+		Color letraOriginalED = btnEditarDatos.getForeground();
 		panelEditar.add(btnEditarDatos);
 		panelTitulo.add(lblMiPerfil, BorderLayout.WEST);
 		panelTitulo.add(panelEditar, BorderLayout.EAST);
@@ -176,13 +181,13 @@ public class VentanaPerfil extends JDialog{
 				}
 				if (Vehiculo.Estado.EN_VENTA.equals(value)) {
 					l.setText("En venta");
-					l.setForeground(new Color(0, 130, 0));
+					l.setForeground(Color.GREEN);
 				} else if (Vehiculo.Estado.VENDIDO.equals(value)) {
 					l.setText("Vendido");
 					l.setForeground(Color.RED);
 				} else if (EstadoSolicitud.ACEPTADA.equals(value)) {
 					l.setText("Aceptada");
-					l.setForeground(new Color(0, 130, 0));
+					l.setForeground(Color.GREEN);
 				} else if (EstadoSolicitud.RECHADADA.equals(value)) {
 					l.setText("Rechazada");
 					l.setForeground(Color.RED);
@@ -219,6 +224,74 @@ public class VentanaPerfil extends JDialog{
 			public void mouseClicked(MouseEvent e) {
 				Point p = e.getPoint(); //Coordenadas (x, y) en las que se ha hecho click
 				filaSeleccionada = tabla.rowAtPoint(p); //Fila que hay en ese punto (-1 si no hay ninguna)
+			}
+		});
+		
+		btnCerrarSesion.addMouseListener(new MouseListener() {
+			
+			@Override
+			public void mouseReleased(MouseEvent e) {
+				// TODO Auto-generated method stub
+				
+			}
+			
+			@Override
+			public void mousePressed(MouseEvent e) {
+				// TODO Auto-generated method stub
+				
+			}
+			
+			@Override
+			public void mouseExited(MouseEvent e) {
+				btnCerrarSesion.setBackground(fondoOriginalCS);
+				btnCerrarSesion.setForeground(letraOriginalCS);
+			}
+			
+			@Override
+			public void mouseEntered(MouseEvent e) {
+				btnCerrarSesion.setBackground(Color.RED);
+				btnCerrarSesion.setForeground(Color.WHITE);
+				
+			}
+			
+			@Override
+			public void mouseClicked(MouseEvent e) {
+				// TODO Auto-generated method stub
+				
+			}
+		});
+		
+		btnEditarDatos.addMouseListener(new MouseListener() {
+			
+			@Override
+			public void mouseReleased(MouseEvent e) {
+				// TODO Auto-generated method stub
+				
+			}
+			
+			@Override
+			public void mousePressed(MouseEvent e) {
+				// TODO Auto-generated method stub
+				
+			}
+			
+			@Override
+			public void mouseExited(MouseEvent e) {
+				btnEditarDatos.setBackground(fondoOriginalED);
+				btnEditarDatos.setForeground(letraOriginalED);
+			}
+			
+			@Override
+			public void mouseEntered(MouseEvent e) {
+				btnEditarDatos.setBackground(Color.BLUE);
+				btnEditarDatos.setForeground(Color.WHITE);
+				
+			}
+			
+			@Override
+			public void mouseClicked(MouseEvent e) {
+				// TODO Auto-generated method stub
+				
 			}
 		});
 
@@ -275,15 +348,6 @@ public class VentanaPerfil extends JDialog{
 				btnAccion2.setVisible(true);
 				seccion = "RECIBIDAS";
 				filaSeleccionada = -1;
-			}
-		});
-
-		//Perfil: vuelve a la sección inicial (Mis favoritos)
-		btnPerfil.addActionListener(new ActionListener() {
-
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				btnFavoritos.doClick(); //Hace lo mismo que si se pulsara el botón Mis favoritos
 			}
 		});
 
