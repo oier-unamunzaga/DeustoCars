@@ -11,11 +11,13 @@ import domain.Vehiculo.Tipo;
 import gui.tablas.RendererMarca;
 
 import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -167,6 +169,10 @@ public class VentanaCaracteristicas extends JDialog {
             actualizarEstadoBotonSolicitud();
         });
 
+        JButton btnFotos = new JButton("Cargar fotos");
+        btnFotos.setToolTipText("Importar hasta cinco fotografías desde el ordenador al proyecto");
+        btnFotos.addActionListener(e -> seleccionarFotografias());
+        panelAcciones.add(btnFotos);
         panelAcciones.add(btnFavoritos);
         panelAcciones.add(btnSolicitarCompra);
         panelIzquierdo.add(panelAcciones);
@@ -195,20 +201,39 @@ public class VentanaCaracteristicas extends JDialog {
         }
     }
 
-    //Generado Con IA:Carga y redimensiona en segundo plano hasta cinco miniaturas
-    //de las imágenes del vehículo sin bloquear la interfaz y, al terminar, muestra la primera fotografía en el visor principal.
-    @SuppressWarnings("unchecked")
+    private void seleccionarFotografias() {
+        JFileChooser selector = new JFileChooser();
+        selector.setDialogTitle("Selecciona hasta cinco fotografías del vehículo");
+        selector.setMultiSelectionEnabled(true);
+        selector.setFileFilter(new FileNameExtensionFilter("Imágenes (JPG, PNG, WEBP, GIF)",
+                "jpg", "jpeg", "png", "webp", "gif"));
+        if (selector.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        File[] archivos = selector.getSelectedFiles();
+        if (archivos.length == 0 || archivos.length > 5) {
+            JOptionPane.showMessageDialog(this, "Selecciona entre una y cinco fotografías.",
+                    "Número de fotos", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        try {
+            vehiculo.importarImagenes(java.util.Arrays.asList(archivos));
+            cargarMiniaturasAsync();
+            pintarTarjetasSimilares(obtenerSimilaresDB());
+            JOptionPane.showMessageDialog(this, "Fotografías guardadas en: "
+                    + vehiculo.getCarpetaImagenes().getPath());
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "No se pudieron guardar las fotos: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     private void cargarMiniaturasAsync() {
-        List<String> rutas = (List<String>) detallesExtra.getOrDefault("imagenes", Collections.emptyList());
+        final List<String> rutas = vehiculo.getImagenes();
         new SwingWorker<ImageIcon[], Void>() {
             @Override
             protected ImageIcon[] doInBackground() {
                 ImageIcon[] iconos = new ImageIcon[5];
                 for (int i = 0; i < 5 && i < rutas.size(); i++) {
-                    if (new File(rutas.get(i)).exists()) {
-                        Image img = new ImageIcon(rutas.get(i)).getImage().getScaledInstance(80, 55, Image.SCALE_SMOOTH);
-                        iconos[i] = new ImageIcon(img);
-                    }
+                    iconos[i] = iconoEscalado(rutas.get(i), 110, 65);
                 }
                 return iconos;
             }
@@ -218,32 +243,34 @@ public class VentanaCaracteristicas extends JDialog {
                 try {
                     ImageIcon[] iconos = get();
                     for (int i = 0; i < iconos.length; i++) {
-                        if (iconos[i] != null) {
-                            lblMiniaturas[i].setText("");
-                            lblMiniaturas[i].setIcon(iconos[i]);
-                        }
+                        lblMiniaturas[i].setIcon(iconos[i]);
+                        lblMiniaturas[i].setText(iconos[i] == null ? "Foto " + (i + 1) : "");
                     }
                     mostrarFotoGrande(0);
-                } catch (Exception e) {
-                    lblImagenPrincipal.setText(vehiculo.getMarca() + " " + vehiculo.getModelo());
+                } catch (Exception ex) {
+                    lblImagenPrincipal.setText("No se pudo cargar la imagen");
                 }
             }
         }.execute();
     }
 
-    //Generado Con IA:Renderiza en tamaño grande la imagen correspondiente al índice seleccionado en el panel principal,
-    //o muestra un texto descriptivo con la marca, el modelo y el número de vista si el archivo no está disponible.
-    @SuppressWarnings("unchecked")
+    private static ImageIcon iconoEscalado(String ruta, int ancho, int alto) {
+        if (ruta == null || !new File(ruta).isFile()) return null;
+        ImageIcon original = new ImageIcon(ruta);
+        int w = original.getIconWidth(), h = original.getIconHeight();
+        if (w <= 0 || h <= 0) return null;
+        double escala = Math.min((double) ancho / w, (double) alto / h);
+        int nuevoAncho = Math.max(1, (int) Math.round(w * escala));
+        int nuevoAlto = Math.max(1, (int) Math.round(h * escala));
+        return new ImageIcon(original.getImage().getScaledInstance(nuevoAncho, nuevoAlto, Image.SCALE_SMOOTH));
+    }
+
     private void mostrarFotoGrande(int indice) {
-        List<String> rutas = (List<String>) detallesExtra.getOrDefault("imagenes", Collections.emptyList());
-        if (indice < rutas.size() && new File(rutas.get(indice)).exists()) {
-            Image img = new ImageIcon(rutas.get(indice)).getImage().getScaledInstance(440, 250, Image.SCALE_SMOOTH);
-            lblImagenPrincipal.setText("");
-            lblImagenPrincipal.setIcon(new ImageIcon(img));
-        } else {
-            lblImagenPrincipal.setIcon(null);
-            lblImagenPrincipal.setText(vehiculo.getMarca() + " " + vehiculo.getModelo() + " · Vista " + (indice + 1));
-        }
+        List<String> rutas = vehiculo.getImagenes();
+        ImageIcon icono = indice >= 0 && indice < rutas.size()
+                ? iconoEscalado(rutas.get(indice), 540, 330) : null;
+        lblImagenPrincipal.setIcon(icono);
+        lblImagenPrincipal.setText(icono != null ? "" : "Sin fotografía. Pulsa 'Cargar fotos'.");
     }
 
     private JPanel crearPanelInformacion() {
@@ -411,7 +438,16 @@ public class VentanaCaracteristicas extends JDialog {
                 lblNombre.setFont(new Font("SansSerif", Font.BOLD, 12));
 
                 tarjeta.add(lblNombre, BorderLayout.NORTH);
-                tarjeta.add(new JLabel("[Foto vehículo]", SwingConstants.CENTER), BorderLayout.CENTER);
+                JLabel fotoSimilar = new JLabel("Sin fotografía", SwingConstants.CENTER);
+                List<String> rutasSimilares = sim.getImagenes();
+                if (!rutasSimilares.isEmpty()) {
+                    ImageIcon icono = iconoEscalado(rutasSimilares.get(0), 180, 95);
+                    if (icono != null) {
+                        fotoSimilar.setText("");
+                        fotoSimilar.setIcon(icono);
+                    }
+                }
+                tarjeta.add(fotoSimilar, BorderLayout.CENTER);
                 tarjeta.add(new JLabel(sim.getAnio() + " · " + String.format("%,.0f €", sim.getPrecio()), SwingConstants.CENTER), BorderLayout.SOUTH);
                 tarjeta.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
