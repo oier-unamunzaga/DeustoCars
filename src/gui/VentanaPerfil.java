@@ -36,10 +36,10 @@ public class VentanaPerfil extends JDialog{
 	private static final long serialVersionUID = 1L; //Evita el warning de clase serializable
 	
 	//Paneles
-	private JPanel panelNorte, panelUsuario, panelCentro, panelCabecera, panelTitulo, panelEditar, panelSecciones, panelTabla, panelAcciones;
+	private JPanel panelNorte, panelUsuario, panelDatosUsuario, panelCentro, panelCabecera, panelTitulo, panelEditar, panelSecciones, panelTabla, panelAcciones;
 	
 	// Componentes
-	private JLabel lblLogo, lblUsuario, lblMiPerfil, lblSubtitulo, lblSeccion, lblNota;
+	private JLabel lblLogo,lblSesion, lblUsuario, lblMiPerfil, lblSubtitulo, lblSeccion, lblNota;
 	private JButton btnCerrarSesion, btnEditarDatos;
 	private JButton btnMisAnuncios, btnFavoritos, btnMisSolicitudes, btnSolicitudesRecibidas;
 	private JButton btnAccion1, btnAccion2;
@@ -97,18 +97,36 @@ public class VentanaPerfil extends JDialog{
 		
 		//Creacion de componentes
 		
-		//panelNorte: logo a la izquierda, usuario y botones a la derecha
+		//panelNorte: barra azul con el logo a la izquierda y el usuario a la derecha
+		
+		panelNorte.setBackground(Color.BLUE);
+		panelNorte.setBorder(BorderFactory.createLineBorder(Color.BLUE, 10));
+		panelUsuario.setBackground(Color.BLUE);
+		
 		lblLogo = new JLabel("DeustoCars");
-		lblLogo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 24));
-		lblUsuario = new JLabel("Usuario: " + usuario.getUsername());
-		btnCerrarSesion = new JButton("Cerrar sesión");
+		lblLogo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 28));
+		lblLogo.setForeground(Color.WHITE);
+		
+		panelDatosUsuario = new JPanel(new GridLayout(2, 1));
+		panelDatosUsuario.setBackground(Color.BLUE);
+		lblSesion = new JLabel("Sesion iniciada como: ");
+		lblSesion.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+		lblSesion.setForeground(Color.CYAN);
+		lblUsuario = new JLabel(usuario.getUsername());
+		lblUsuario.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
+		lblUsuario.setForeground(Color.WHITE);
+		panelDatosUsuario.add(lblSesion);
+		panelDatosUsuario.add(lblUsuario);
+		
+		btnCerrarSesion = new JButton("Cerrar Sesion");
 		Color fondoOriginalCS = btnCerrarSesion.getBackground();
 		Color letraOriginalCS = btnCerrarSesion.getForeground();
-		panelUsuario.add(lblUsuario);
+		
+		panelUsuario.add(panelDatosUsuario);
 		panelUsuario.add(btnCerrarSesion);
 		panelNorte.add(lblLogo, BorderLayout.WEST);
 		panelNorte.add(panelUsuario, BorderLayout.EAST);
-
+				
 		//panelCabecera fila 1: "Mi perfil" y botón Editar datos
 		lblMiPerfil = new JLabel("Mi perfil");
 		lblMiPerfil.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
