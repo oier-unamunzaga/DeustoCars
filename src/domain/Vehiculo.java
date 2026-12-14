@@ -1,5 +1,14 @@
 package domain;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
 public class Vehiculo {
 	
 	private int id;
@@ -159,6 +168,62 @@ public class Vehiculo {
 	public void setUsuario(Usuario usuario) {
 		this.usuario = usuario;
 	}
+
+	public List<String> getImagenes() {
+        List<String> imagenes = new ArrayList<>();
+        File carpeta = getCarpetaImagenes();
+        String[] extensiones = {"jpg", "jpeg", "png", "webp", "gif"};
+        for (int i = 1; i <= 5; i++) {
+            for (String extension : extensiones) {
+                File foto = new File(carpeta, "foto" + i + "." + extension);
+                if (foto.isFile()) {
+                    imagenes.add(foto.getPath());
+                    break;
+                }
+            }
+        }
+        return imagenes;
+    }
+
+    public File getCarpetaImagenes() {
+        String marcaNormalizada = marca == null ? "sin_marca" : marca.name().toLowerCase(Locale.ROOT);
+        String modeloNormalizado = modelo == null ? "sin_modelo"
+                : modelo.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+        String clave = marcaNormalizada + "_" + modeloNormalizado;
+        return new File("resources/images/vehiculos", clave);
+    }
+
+    /** Importa hasta cinco fotos desde el ordenador a resources/images/vehiculos. */
+    public void importarImagenes(List<File> archivos) throws IOException {
+        if (archivos == null || archivos.isEmpty()) return;
+        if (archivos.size() > 5) throw new IOException("Se permiten como máximo cinco fotografías.");
+        File carpeta = getCarpetaImagenes();
+        Files.createDirectories(carpeta.toPath());
+        String[] extensiones = {"jpg", "jpeg", "png", "webp", "gif"};
+        for (int i = 0; i < archivos.size(); i++) {
+            File origen = archivos.get(i);
+            String nombre = origen.getName().toLowerCase(Locale.ROOT);
+            String extension = nombre.substring(nombre.lastIndexOf('.') + 1);
+            boolean valida = false;
+            for (String ext : extensiones) if (ext.equals(extension)) valida = true;
+            if (!valida || !origen.isFile()) {
+                throw new IOException("Archivo de imagen no válido: " + origen.getName());
+            }
+        }
+        // Primero limpiar imágenes anteriores, sin modificar la base de datos.
+        for (int i = 1; i <= 5; i++) {
+            for (String ext : extensiones) {
+                Files.deleteIfExists(new File(carpeta, "foto" + i + "." + ext).toPath());
+            }
+        }
+        for (int i = 0; i < archivos.size(); i++) {
+            File origen = archivos.get(i);
+            String nombre = origen.getName().toLowerCase(Locale.ROOT);
+            String extension = nombre.substring(nombre.lastIndexOf('.') + 1);
+            Path destino = new File(carpeta, "foto" + (i + 1) + "." + extension).toPath();
+            Files.copy(origen.toPath(), destino, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
 
 	public int getId() {
 		return id;
