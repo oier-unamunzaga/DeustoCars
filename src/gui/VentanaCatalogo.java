@@ -450,6 +450,10 @@ public class VentanaCatalogo extends JFrame {
 		btnIniciarSesion.setText("Cerrar sesión");
 	}
 
+	public boolean haySesion() {
+		return usuarioSesion != null;
+	}
+
 	public void cerrarSesion() {
 		usuarioSesion = null;
 		btnCrearCuenta.setText("Crear cuenta");
