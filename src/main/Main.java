@@ -8,7 +8,7 @@ import domain.Vehiculo;
 import domain.Vehiculo.Estado;
 import domain.Vehiculo.Marca;
 import domain.Vehiculo.Tipo;
-import gui.VentanaCatalogo;
+import gui.VentanaBienvenida;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +26,7 @@ public class Main {
 			probarFuncionesGestor(gestorDB);
 		}
 
-		VentanaCatalogo ventana = new VentanaCatalogo(gestorDB);
+		VentanaBienvenida ventana = new VentanaBienvenida(gestorDB);
 		ventana.setVisible(true);
 	}
 
