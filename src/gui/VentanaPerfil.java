@@ -39,7 +39,7 @@ public class VentanaPerfil extends JDialog{
 	private JPanel panelNorte, panelUsuario, panelCentro, panelCabecera, panelTitulo, panelTextos, panelEditar, panelSecciones, panelTabla, panelAcciones;
 	
 	// Componentes
-	private JLabel lblLogo, lblUsuario, lblMiPerfil, lblSeccion, lblNota;
+	private JLabel lblLogo, lblUsuario, lblMiPerfil, lblSeccion;
 	private JButton btnCerrarSesion, btnEditarDatos;
 	private JButton btnMisAnuncios, btnFavoritos, btnMisSolicitudes, btnSolicitudesRecibidas;
 	private JButton btnAccion1, btnAccion2;
@@ -79,11 +79,11 @@ public class VentanaPerfil extends JDialog{
 		panelNorte = new JPanel(new BorderLayout());
 		panelUsuario = new JPanel(); 
 		panelCentro = new JPanel(new BorderLayout());
-		panelCabecera = new JPanel(new GridLayout(2, 1));
+		panelCabecera = new JPanel(new BorderLayout());
 		panelCabecera.setBorder(BorderFactory.createLineBorder(panelCabecera.getBackground(), 10));
 		panelTitulo = new JPanel(new BorderLayout());
 		panelEditar = new JPanel(); 
-		panelSecciones = new JPanel(); 
+		panelSecciones = new JPanel(new GridLayout(1, 4, 10, 0));
 		panelTabla = new JPanel(new BorderLayout());
 		panelTabla.setBorder(BorderFactory.createLineBorder(Color.GRAY, 2));
 		panelAcciones = new JPanel(); 
@@ -93,7 +93,7 @@ public class VentanaPerfil extends JDialog{
 		add(panelCentro, BorderLayout.CENTER);
 		panelCentro.add(panelCabecera, BorderLayout.NORTH);
 		panelCentro.add(panelTabla, BorderLayout.CENTER);
-		panelCabecera.add(panelTitulo);
+		panelCabecera.add(panelTitulo, BorderLayout.NORTH);
 		
 		
 		//Creacion de componentes
@@ -142,7 +142,7 @@ public class VentanaPerfil extends JDialog{
 		panelSecciones.add(btnFavoritos);
 		panelSecciones.add(btnMisSolicitudes);
 		panelSecciones.add(btnSolicitudesRecibidas);
-		panelCabecera.add(panelSecciones);
+		panelCabecera.add(panelSecciones, BorderLayout.CENTER);
 
 		//panelTabla: título de la sección, tabla y botones de acción
 		lblSeccion = new JLabel("Mis favoritos");
@@ -166,10 +166,6 @@ public class VentanaPerfil extends JDialog{
 		panelTabla.add(lblSeccion, BorderLayout.NORTH);
 		panelTabla.add(scrollTabla, BorderLayout.CENTER);
 		panelTabla.add(panelAcciones, BorderLayout.SOUTH);
-
-		//Nota al pie de la ventana
-		lblNota = new JLabel("Desde \"Mis anuncios\" se accede a la Ventana 3 para crear, editar o eliminar vehículos.");
-		add(lblNota, BorderLayout.SOUTH);
 		
 		//Renderer
 		
