@@ -36,10 +36,10 @@ public class VentanaPerfil extends JDialog{
 	private static final long serialVersionUID = 1L; //Evita el warning de clase serializable
 	
 	//Paneles
-	private JPanel panelNorte, panelUsuario, panelDatosUsuario, panelCentro, panelCabecera, panelTitulo, panelEditar, panelSecciones, panelTabla, panelAcciones;
+	private JPanel panelNorte, panelUsuario, panelCentro, panelCabecera, panelTitulo, panelTextos, panelEditar, panelSecciones, panelTabla, panelAcciones;
 	
 	// Componentes
-	private JLabel lblLogo,lblSesion, lblUsuario, lblMiPerfil, lblSubtitulo, lblSeccion, lblNota;
+	private JLabel lblLogo, lblUsuario, lblMiPerfil, lblSeccion, lblNota;
 	private JButton btnCerrarSesion, btnEditarDatos;
 	private JButton btnMisAnuncios, btnFavoritos, btnMisSolicitudes, btnSolicitudesRecibidas;
 	private JButton btnAccion1, btnAccion2;
@@ -79,7 +79,8 @@ public class VentanaPerfil extends JDialog{
 		panelNorte = new JPanel(new BorderLayout());
 		panelUsuario = new JPanel(); 
 		panelCentro = new JPanel(new BorderLayout());
-		panelCabecera = new JPanel(new GridLayout(3, 1));
+		panelCabecera = new JPanel(new GridLayout(2, 1));
+		panelCabecera.setBorder(BorderFactory.createLineBorder(panelCabecera.getBackground(), 10));
 		panelTitulo = new JPanel(new BorderLayout());
 		panelEditar = new JPanel(); 
 		panelSecciones = new JPanel(); 
@@ -97,7 +98,7 @@ public class VentanaPerfil extends JDialog{
 		
 		//Creacion de componentes
 		
-		//panelNorte: barra azul con el logo a la izquierda y el usuario a la derecha
+		//panelNorte: barra azul con el logo a la izquierda y cerrar sesion a la derecha
 		
 		panelNorte.setBackground(Color.BLUE);
 		panelNorte.setBorder(BorderFactory.createLineBorder(Color.BLUE, 10));
@@ -107,41 +108,32 @@ public class VentanaPerfil extends JDialog{
 		lblLogo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 28));
 		lblLogo.setForeground(Color.WHITE);
 		
-		panelDatosUsuario = new JPanel(new GridLayout(2, 1));
-		panelDatosUsuario.setBackground(Color.BLUE);
-		lblSesion = new JLabel("Sesion iniciada como: ");
-		lblSesion.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
-		lblSesion.setForeground(Color.CYAN);
-		lblUsuario = new JLabel(usuario.getUsername());
-		lblUsuario.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
-		lblUsuario.setForeground(Color.WHITE);
-		panelDatosUsuario.add(lblSesion);
-		panelDatosUsuario.add(lblUsuario);
-		
-		btnCerrarSesion = new JButton("Cerrar Sesion");
+		btnCerrarSesion = new JButton("Cerrar sesión");
 		Color fondoOriginalCS = btnCerrarSesion.getBackground();
 		Color letraOriginalCS = btnCerrarSesion.getForeground();
-		
-		panelUsuario.add(panelDatosUsuario);
+
 		panelUsuario.add(btnCerrarSesion);
 		panelNorte.add(lblLogo, BorderLayout.WEST);
 		panelNorte.add(panelUsuario, BorderLayout.EAST);
 				
-		//panelCabecera fila 1: "Mi perfil" y botón Editar datos
+		//panelCabecera fila 1: "Mi perfil" y el usuario a la izquierda, Editar datos a la derecha
 		lblMiPerfil = new JLabel("Mi perfil");
-		lblMiPerfil.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
+		lblMiPerfil.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 22));
+		lblMiPerfil.setForeground(Color.BLUE);
+		lblUsuario = new JLabel("Sesión iniciada como: " + usuario.getUsername());
+		lblUsuario.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+		panelTextos = new JPanel(new GridLayout(2, 1)); 
+		panelTextos.add(lblMiPerfil);
+		panelTextos.add(lblUsuario);
+		
 		btnEditarDatos = new JButton("Editar datos");
 		Color fondoOriginalED = btnEditarDatos.getBackground();
 		Color letraOriginalED = btnEditarDatos.getForeground();
 		panelEditar.add(btnEditarDatos);
-		panelTitulo.add(lblMiPerfil, BorderLayout.WEST);
+		panelTitulo.add(panelTextos, BorderLayout.WEST);
 		panelTitulo.add(panelEditar, BorderLayout.EAST);
 
-		//panelCabecera fila 2: subtítulo
-		lblSubtitulo = new JLabel("Gestiona tus anuncios, favoritos y solicitudes");
-		panelCabecera.add(lblSubtitulo);
-
-		//panelCabecera fila 3: botones de sección
+		//panelCabecera fila 2: botones de sección
 		btnMisAnuncios = new JButton("Mis anuncios");
 		btnFavoritos = new JButton("Mis favoritos");
 		btnMisSolicitudes = new JButton("Mis solicitudes");
