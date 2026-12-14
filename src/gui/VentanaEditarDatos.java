@@ -79,7 +79,7 @@ public class VentanaEditarDatos extends JDialog {
 					usuario.setUsername(nombre);
 					usuario.setEmail(correo);
 					if (gestorDB.actualizarDatosUsuario(usuario)) { //Lo guardamos en la BBDD
-						lblUsuario.setText(nombre); //Actualizamos la etiqueta de la VentanaPerfil
+						lblUsuario.setText("Sesión iniciada como: " + nombre); //Actualizamos la etiqueta de la VentanaPerfil
 						JOptionPane.showMessageDialog(null, "Datos guardados correctamente");
 						dispose(); 
 					} else {
