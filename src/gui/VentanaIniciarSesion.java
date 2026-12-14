@@ -44,7 +44,7 @@ public class VentanaIniciarSesion extends JDialog {
 
 		//Configuración de la ventana
         setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-        setSize(540, 330);
+        setSize(540, 340);
         setResizable(false);
         setTitle("Iniciar Sesion");
         setContentPane(contentPane);
