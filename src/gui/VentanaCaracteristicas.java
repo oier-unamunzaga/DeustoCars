@@ -11,13 +11,11 @@ import domain.Vehiculo.Tipo;
 import gui.tablas.RendererMarca;
 
 import javax.swing.*;
-import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -169,10 +167,6 @@ public class VentanaCaracteristicas extends JDialog {
             actualizarEstadoBotonSolicitud();
         });
 
-        JButton btnFotos = new JButton("Cargar fotos");
-        btnFotos.setToolTipText("Importar hasta cinco fotografías desde el ordenador al proyecto");
-        btnFotos.addActionListener(e -> seleccionarFotografias());
-        panelAcciones.add(btnFotos);
         panelAcciones.add(btnFavoritos);
         panelAcciones.add(btnSolicitarCompra);
         panelIzquierdo.add(panelAcciones);
@@ -198,31 +192,6 @@ public class VentanaCaracteristicas extends JDialog {
                 btnSolicitarCompra.setToolTipText("Ya tienes una solicitud pendiente para este vehículo.");
                 return;
             }
-        }
-    }
-
-    private void seleccionarFotografias() {
-        JFileChooser selector = new JFileChooser();
-        selector.setDialogTitle("Selecciona hasta cinco fotografías del vehículo");
-        selector.setMultiSelectionEnabled(true);
-        selector.setFileFilter(new FileNameExtensionFilter("Imágenes (JPG, PNG, WEBP, GIF)",
-                "jpg", "jpeg", "png", "webp", "gif"));
-        if (selector.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
-        File[] archivos = selector.getSelectedFiles();
-        if (archivos.length == 0 || archivos.length > 5) {
-            JOptionPane.showMessageDialog(this, "Selecciona entre una y cinco fotografías.",
-                    "Número de fotos", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-        try {
-            vehiculo.importarImagenes(java.util.Arrays.asList(archivos));
-            cargarMiniaturasAsync();
-            pintarTarjetasSimilares(obtenerSimilaresDB());
-            JOptionPane.showMessageDialog(this, "Fotografías guardadas en: "
-                    + vehiculo.getCarpetaImagenes().getPath());
-        } catch (IOException ex) {
-            JOptionPane.showMessageDialog(this, "No se pudieron guardar las fotos: " + ex.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -270,7 +239,7 @@ public class VentanaCaracteristicas extends JDialog {
         ImageIcon icono = indice >= 0 && indice < rutas.size()
                 ? iconoEscalado(rutas.get(indice), 540, 330) : null;
         lblImagenPrincipal.setIcon(icono);
-        lblImagenPrincipal.setText(icono != null ? "" : "Sin fotografía. Pulsa 'Cargar fotos'.");
+        lblImagenPrincipal.setText(icono != null ? "" : "Imagen no disponible");
     }
 
     private JPanel crearPanelInformacion() {
