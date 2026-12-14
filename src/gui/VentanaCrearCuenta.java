@@ -47,7 +47,7 @@ public class VentanaCrearCuenta extends JDialog {
         //Configuración de la ventana
         setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         // MODIFICACIÓN: se adapta la altura de la ventana al contenido real.
-        setSize(540, 380);
+        setSize(540, 440);
         // setLocationRelativeTo(La ventana principal);
         setResizable(false);
         setTitle("Registrarse");
